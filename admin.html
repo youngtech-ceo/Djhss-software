@@ -505,18 +505,23 @@
         </div>
       </div>
 
-      <!-- Assigned Classes & Subjects CRUD Matrix (Edit / Remove Any Assignment) -->
-      <div class="modern-card" style="margin-top: 24px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 12px;">
+      <!-- Assigned Classes & Subjects CRUD Matrix (Collapsible — opens on click) -->
+      <div class="modern-card" style="margin-top: 24px; padding: 0; overflow: hidden;">
+        <button type="button" onclick="toggleAssignmentsMatrixPanel()" id="assign-matrix-toggle-btn" style="width: 100%; background: transparent; border: none; padding: 18px 22px; display: flex; justify-content: space-between; align-items: center; gap: 12px; cursor: pointer; text-align: left; box-shadow: none; margin: 0;">
           <div>
-            <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin: 0;">
-              🗂️ Assigned Classes &amp; Subjects Matrix (Edit / Remove)
+            <h3 style="font-size: 17px; font-weight: 800; color: var(--slate-900); margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span>🗂️ Assigned Classes &amp; Subjects Matrix (Edit / Remove)</span>
+              <span id="assign-matrix-count-pill" style="background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px;">0 entries</span>
             </h3>
-            <p style="font-size: 13.5px; color: var(--slate-500); margin: 4px 0 0 0;">
-              Reassign or remove any individual class-subject allocation (e.g. 6-A ENGLISH) or Class Teacher role.
+            <p style="font-size: 13px; color: var(--slate-500); margin: 4px 0 0 0;">
+              Click to expand and reassign or remove any class-subject allocation (e.g. 6-A ENGLISH) or Class Teacher role.
             </p>
           </div>
-          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+          <span id="assign-matrix-toggle-label" style="flex-shrink: 0; background: var(--slate-100); color: var(--slate-700); border: 1px solid var(--slate-200); padding: 6px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 700;">▸ Open</span>
+        </button>
+
+        <div id="assign-matrix-panel" style="display: none; padding: 0 22px 22px 22px; border-top: 1px solid var(--slate-200);">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: flex-end; margin: 14px 0;">
             <select id="assign-list-class-filter" onchange="filterAssignmentsMatrix()" style="min-width: 130px;">
               <option value="">All Classes</option>
               <option value="6">6th Standard</option>
@@ -530,23 +535,23 @@
             <input type="text" id="assignMatrixSearch" placeholder="🔍 Search 6-A, ENGLISH, teacher..." onkeyup="filterAssignmentsMatrix()" style="max-width: 240px;">
             <button type="button" onclick="loadAssignmentsMatrix()" class="btn-secondary" style="padding: 8px 12px; margin: 0; font-size: 12.5px;">🔄 Refresh</button>
           </div>
-        </div>
 
-        <div class="table-responsive-wrapper" style="max-height: 480px; overflow-y: auto;">
-          <table id="assignments-matrix-table">
-            <thead>
-              <tr>
-                <th class="col-num" style="width: 44px;">#</th>
-                <th class="col-num">Class-Section</th>
-                <th class="col-left">Subject / Role</th>
-                <th class="col-left">Assigned Faculty</th>
-                <th class="col-num" style="min-width: 160px;">Actions (CRUD)</th>
-              </tr>
-            </thead>
-            <tbody id="assignments-matrix-tbody">
-              <tr><td colspan="5" style="color: var(--slate-400);">Loading assignments...</td></tr>
-            </tbody>
-          </table>
+          <div class="table-responsive-wrapper" style="max-height: 460px; overflow-y: auto; margin: 0;">
+            <table id="assignments-matrix-table">
+              <thead>
+                <tr>
+                  <th class="col-num" style="width: 44px;">#</th>
+                  <th class="col-num">Class-Section</th>
+                  <th class="col-left">Subject / Role</th>
+                  <th class="col-left">Assigned Faculty</th>
+                  <th class="col-num" style="min-width: 160px;">Actions (CRUD)</th>
+                </tr>
+              </thead>
+              <tbody id="assignments-matrix-tbody">
+                <tr><td colspan="5" style="color: var(--slate-400);">Click Open to load assignments...</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
@@ -1567,6 +1572,21 @@
 
     let cachedAssignmentRows = [];
 
+    function toggleAssignmentsMatrixPanel() {
+      const panel = document.getElementById('assign-matrix-panel');
+      const label = document.getElementById('assign-matrix-toggle-label');
+      if (!panel) return;
+      const isOpen = panel.style.display !== 'none';
+      if (isOpen) {
+        panel.style.display = 'none';
+        if (label) label.textContent = '▸ Open';
+      } else {
+        panel.style.display = 'block';
+        if (label) label.textContent = '▾ Hide';
+        loadAssignmentsMatrix();
+      }
+    }
+
     function loadAssignmentsMatrix() {
       const tbody = document.getElementById('assignments-matrix-tbody');
       const aySel = document.getElementById('workload-ay-filter');
@@ -1605,6 +1625,8 @@
         });
 
         cachedAssignmentRows = rows;
+        const countPill = document.getElementById('assign-matrix-count-pill');
+        if (countPill) countPill.textContent = `${rows.length} ${rows.length === 1 ? 'entry' : 'entries'}`;
         filterAssignmentsMatrix();
       }).catch(err => {
         tbody.innerHTML = `<tr><td colspan="5" style="color: var(--danger-600);">Error loading assignments: ${err.message}</td></tr>`;
