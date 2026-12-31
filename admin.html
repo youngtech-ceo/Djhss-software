@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta charset="UTF-8">
   <title>Master Administrative Portal | DJHSS</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,7 +19,7 @@
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
   <script src="teachersname.js"></script>
   <script src="studentsname.js"></script>
-  <script src="core-db.js?v=20261231m"></script>
+  <script src="core-db.js?v=20261231s"></script>
   
 
   <style>
@@ -1032,7 +1034,7 @@
     </div>
   </div>
 
-  <footer>&copy; 2025–2026 YOUNG TECHNOLOGY | Diamond Jubilee Higher Secondary School Portal</footer>
+  <footer>&copy; <span class="djhss-copyright-year">2024–2026</span> YOUNG TECHNOLOGY | Diamond Jubilee Higher Secondary School Portal</footer>
 
   <script>
     let currentPreviewData = null;
@@ -1280,9 +1282,10 @@
                   ${t.username}
                 </span>
               </td>
-              <td style="text-align: left; font-family: monospace; font-size: 13px;">
-                <span id="pwd-val-${idx}" data-pwd="${t.password}">••••••••</span>
-                <button type="button" class="btn-secondary" style="padding: 2px 7px; font-size: 11px; margin-left: 6px; box-shadow: none;" onclick="toggleTablePasswordVisibility(${idx})" title="Show/Hide Password">👁️</button>
+              <td style="text-align: left; font-family: monospace; font-size: 12px;">
+                ${String(t.password || '').startsWith('sha256$')
+                  ? '<span style="color:#059669; font-weight:700;" title="Password securely hashed with salted SHA-256">🔒 Hashed</span>'
+                  : `<span id="pwd-val-${idx}" data-pwd="${String(t.password || '').replace(/"/g, '&quot;')}">••••••••</span><button type="button" class="btn-secondary" style="padding: 2px 7px; font-size: 11px; margin-left: 6px; box-shadow: none;" onclick="toggleTablePasswordVisibility(${idx})" title="Show/Hide Password">👁️</button>`}
               </td>
               <td style="text-align: left; font-size: 13px; color: var(--slate-700);">
                 ${t.phone ? `<div style="font-weight: 600;">📞 ${t.phone}</div>` : '<span style="color:#94a3b8; font-size:12px;">No contact</span>'}
@@ -1369,7 +1372,8 @@
       const isActive = document.getElementById('tch-status').value === 'active';
 
       if (!username) return alert('Username is required (lowercase alphanumeric, e.g. gomathi).');
-      if (!password) return alert('Password is required for the teacher login account.');
+      const isEditing = cachedTeacherUsers.some(u => u.username === username);
+      if (!password && !isEditing) return alert('Password is required for a new teacher login account.');
       if (!displayName) return alert('Teacher Full Name is required.');
 
       DJHSS.saveTeacherUser({
@@ -1393,7 +1397,9 @@
       if (!t) return;
 
       document.getElementById('tch-username').value = t.username;
-      document.getElementById('tch-password').value = t.password;
+      const pwdInp = document.getElementById('tch-password');
+      pwdInp.value = String(t.password || '').startsWith('sha256$') ? '' : (t.password || '');
+      pwdInp.placeholder = 'Leave blank to keep current password';
       document.getElementById('tch-name').value = t.displayName;
       document.getElementById('tch-phone').value = t.phone || '';
       document.getElementById('tch-status').value = t.isActive ? 'active' : 'inactive';
@@ -1432,7 +1438,9 @@
 
     function resetTeacherForm() {
       document.getElementById('tch-username').value = '';
-      document.getElementById('tch-password').value = '';
+      const pwdInp = document.getElementById('tch-password');
+      pwdInp.value = '';
+      pwdInp.placeholder = 'Enter password';
       document.getElementById('tch-name').value = '';
       document.getElementById('tch-phone').value = '';
       document.getElementById('tch-status').value = 'active';
@@ -1843,9 +1851,10 @@
               <td style="text-align: left;">
                 <span style="background:#eff6ff; color:#2563eb; padding:3px 8px; border-radius:6px; font-size: 12px; font-weight: 700;">${a.username}</span>
               </td>
-              <td style="text-align: left; font-family: monospace; font-size: 13px; white-space: nowrap;">
-                <span id="adm-pwd-val-${idx}" data-pwd="${safePwd}">••••••••</span>
-                <button type="button" class="btn-secondary" style="padding: 2px 7px; font-size: 11px; margin-left: 5px; box-shadow: none;" onclick="toggleAdminTablePassword(${idx})" title="Show/Hide Password">👁️</button>
+              <td style="text-align: left; font-family: monospace; font-size: 12px; white-space: nowrap;">
+                ${String(a.password || '').startsWith('sha256$')
+                  ? '<span style="color:#059669; font-weight:700;" title="Password securely hashed with salted SHA-256">🔒 Hashed</span>'
+                  : `<span id="adm-pwd-val-${idx}" data-pwd="${safePwd}">••••••••</span><button type="button" class="btn-secondary" style="padding: 2px 7px; font-size: 11px; margin-left: 5px; box-shadow: none;" onclick="toggleAdminTablePassword(${idx})" title="Show/Hide Password">👁️</button>`}
               </td>
               <td>${privBadge}</td>
               <td><span class="${statusBadge}">${statusText}</span></td>
@@ -1899,8 +1908,9 @@
       const phone = document.getElementById('adm-phone').value.trim();
       const isActive = document.getElementById('adm-status').value === 'active';
 
+      const isEditing = Boolean(document.getElementById('adm-edit-mode').value);
       if (!username) return alert('Admin username is required (e.g. principal, correspondent).');
-      if (!password) return alert('Password is required.');
+      if (!password && !isEditing) return alert('Password is required for a new admin account.');
       if (!displayName) return alert('Full Name is required.');
 
       DJHSS.saveAdminUser({
@@ -1922,7 +1932,9 @@
       const uInp = document.getElementById('adm-username');
       uInp.value = a.username;
       uInp.readOnly = true;
-      document.getElementById('adm-password').value = a.password || '';
+      const admPwdInp = document.getElementById('adm-password');
+      admPwdInp.value = String(a.password || '').startsWith('sha256$') ? '' : (a.password || '');
+      admPwdInp.placeholder = 'Leave blank to keep current password';
       document.getElementById('adm-name').value = a.displayName || '';
       const dInp = document.getElementById('adm-designation');
       dInp.value = a.designation || (isSuper ? 'Super Admin' : 'Admin');
@@ -1941,8 +1953,10 @@
       const uInp = document.getElementById('adm-username');
       uInp.value = '';
       uInp.readOnly = false;
-      document.getElementById('adm-password').value = '';
-      document.getElementById('adm-password').type = 'password';
+      const admPwdInp = document.getElementById('adm-password');
+      admPwdInp.value = '';
+      admPwdInp.placeholder = 'Enter password';
+      admPwdInp.type = 'password';
       document.getElementById('adm-name').value = '';
       const dInp = document.getElementById('adm-designation');
       dInp.value = '';

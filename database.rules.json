@@ -1,30 +1,46 @@
 {
   "rules": {
+    ".read": false,
+    ".write": false,
     "academic_years": {
       ".read": true,
-      ".write": true
+      "$yearId": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['year', 'status']) && newData.child('year').isString() && newData.child('year').val().length <= 20 && (newData.child('status').val() === 'Draft' || newData.child('status').val() === 'Active' || newData.child('status').val() === 'Closed' || newData.child('status').val() === 'Archived')"
+      }
     },
     "users": {
       ".read": true,
       "$uid": {
-        ".write": true
+        ".write": "$uid === 'admin' ? (newData.exists() && newData.child('role').val() === 'super_admin' && newData.child('isActive').val() === true) : true",
+        ".validate": "!newData.exists() || (newData.hasChildren(['username', 'role']) && newData.child('username').isString() && newData.child('username').val().length <= 40 && newData.child('displayName').val().length <= 100 && (newData.child('role').val() === 'super_admin' || newData.child('role').val() === 'admin' || newData.child('role').val() === 'teacher'))"
       }
     },
     "teachers_master": {
       ".read": true,
-      ".write": true
+      "$teacherId": {
+        ".write": true,
+        ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length <= 100)"
+      }
     },
     "teacher_assignments": {
       ".read": true,
-      ".write": true
+      "$yearId": {
+        ".write": "root.child('academic_years').child($yearId).child('status').val() !== 'Closed' && root.child('academic_years').child($yearId).child('status').val() !== 'Archived'"
+      }
     },
     "students_master": {
       ".read": true,
-      ".write": true
+      "$studentId": {
+        ".write": true,
+        ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('name').val().length <= 120)"
+      }
     },
     "enrolments": {
       ".read": true,
-      ".write": true
+      "$yearId": {
+        ".write": true
+      }
     },
     "marks_ledger": {
       "$yearId": {
@@ -32,16 +48,37 @@
         ".write": "root.child('academic_years').child($yearId).child('status').val() !== 'Closed' && root.child('academic_years').child($yearId).child('status').val() !== 'Archived'"
       }
     },
+    "subjects_master": {
+      ".read": true,
+      "$code": {
+        ".write": true,
+        ".validate": "!newData.exists() || (newData.child('name').isString() && newData.child('maxMarks').isNumber() && newData.child('passMarks').isNumber())"
+      }
+    },
+    "exams": {
+      ".read": true,
+      "$yearId": {
+        ".write": true
+      }
+    },
+    "alumni_archive": {
+      ".read": true,
+      "$yearId": {
+        ".write": true
+      }
+    },
     "audit_logs": {
       ".read": true,
       "$logId": {
-        ".write": true
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['timestamp', 'action']) && newData.child('action').isString() && newData.child('action').val().length <= 60"
       }
     },
     "supportRequests": {
       ".read": true,
       "$requestId": {
-        ".write": true
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['timestamp'])"
       }
     },
     "settings": {

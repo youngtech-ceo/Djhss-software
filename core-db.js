@@ -151,8 +151,117 @@
       });
     },
 
+    // =========================================================================
+    // 0. SECURITY UTILITIES (XSS ESCAPE, SALTED SHA-256 HASH, RATE LIMIT)
+    // =========================================================================
+
+    escapeHtml: function (str) {
+      return String(str === undefined || str === null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    },
+
+    _bytesToHex: function (bytes) {
+      return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+    },
+
+    _generateSalt: function () {
+      const buf = new Uint8Array(16);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(buf);
+      } else {
+        for (let i = 0; i < 16; i++) buf[i] = Math.floor(Math.random() * 256);
+      }
+      return this._bytesToHex(buf);
+    },
+
+    hashPassword: async function (plain, salt) {
+      const s = salt || this._generateSalt();
+      const input = s + ':' + String(plain || '');
+      if (window.crypto && window.crypto.subtle) {
+        const data = new TextEncoder().encode(input);
+        const digest = await window.crypto.subtle.digest('SHA-256', data);
+        return 'sha256$' + s + '$' + this._bytesToHex(new Uint8Array(digest));
+      }
+      // Fallback only for insecure non-HTTPS legacy origins
+      return String(plain || '');
+    },
+
+    verifyPassword: async function (plain, stored) {
+      const storedStr = String(stored || '');
+      const plainStr = String(plain || '');
+      if (!storedStr) return false;
+      if (storedStr.startsWith('sha256$')) {
+        const parts = storedStr.split('$');
+        if (parts.length !== 3) return false;
+        const computed = await this.hashPassword(plainStr, parts[1]);
+        // Constant-time-style comparison
+        if (computed.length !== storedStr.length) return false;
+        let diff = 0;
+        for (let i = 0; i < computed.length; i++) diff |= computed.charCodeAt(i) ^ storedStr.charCodeAt(i);
+        return diff === 0;
+      }
+      return storedStr === plainStr;
+    },
+
+    _checkLoginRateLimit: function () {
+      try {
+        const lockUntil = parseInt(sessionStorage.getItem('djhss_lock_until') || '0', 10);
+        if (lockUntil && Date.now() < lockUntil) {
+          const secs = Math.ceil((lockUntil - Date.now()) / 1000);
+          return `Too many failed attempts. Please wait ${secs} seconds and try again.`;
+        }
+      } catch (e) {}
+      return null;
+    },
+
+    _recordLoginFailure: function () {
+      try {
+        const count = parseInt(sessionStorage.getItem('djhss_login_fails') || '0', 10) + 1;
+        sessionStorage.setItem('djhss_login_fails', String(count));
+        if (count >= 5) {
+          sessionStorage.setItem('djhss_lock_until', String(Date.now() + 30000));
+          sessionStorage.setItem('djhss_login_fails', '0');
+        }
+      } catch (e) {}
+    },
+
+    _clearLoginFailures: function () {
+      try {
+        sessionStorage.removeItem('djhss_login_fails');
+        sessionStorage.removeItem('djhss_lock_until');
+      } catch (e) {}
+    },
+
+    _setSession: function (profile) {
+      this.currentUser = profile;
+      sessionStorage.setItem('djhss_user', JSON.stringify(profile));
+      sessionStorage.setItem('loggedIn', 'true');
+      sessionStorage.setItem('djhss_login_at', String(Date.now()));
+    },
+
     /**
-     * Username login checking users/{username}
+     * Auto-update copyright range (2024–<currentYear>) on every page
+     */
+    updateCopyrightYears: function () {
+      const startYear = 2024;
+      const curYear = new Date().getFullYear();
+      const range = curYear > startYear ? (startYear + '\u2013' + curYear) : String(startYear);
+      document.querySelectorAll('.djhss-copyright-year').forEach(el => {
+        el.textContent = range;
+      });
+      document.querySelectorAll('footer').forEach(f => {
+        if (!f.querySelector('.djhss-copyright-year') && /20\d{2}\s*[-–]\s*20\d{2}/.test(f.textContent || '')) {
+          f.innerHTML = f.innerHTML.replace(/20\d{2}\s*[–-]\s*20\d{2}/g, range);
+        }
+      });
+    },
+
+    /**
+     * Username login checking users/{username} (supports salted SHA-256 + auto-migration)
      */
     loginWithUsername: function (username, password) {
       const self = this;
@@ -160,68 +269,91 @@
       password = (password || '').trim();
 
       return new Promise((resolve, reject) => {
-        self.db.ref('users/' + username).once('value', snapshot => {
-          if (snapshot.exists()) {
-            const userData = snapshot.val();
-            if (userData.password === password) {
-              if (userData.isActive === false) {
-                reject(new Error('This account has been deactivated.'));
-                return;
+        const lockMsg = self._checkLoginRateLimit();
+        if (lockMsg) {
+          reject(new Error(lockMsg));
+          return;
+        }
+        if (!/^[a-z0-9_.-]+$/.test(username)) {
+          self._recordLoginFailure();
+          reject(new Error('Invalid username format.'));
+          return;
+        }
+
+        self.db.ref('users/' + username).once('value', async snapshot => {
+          try {
+            if (snapshot.exists()) {
+              const userData = snapshot.val();
+              const isValid = await self.verifyPassword(password, userData.password);
+              if (isValid) {
+                if (userData.isActive === false) {
+                  reject(new Error('This account has been deactivated.'));
+                  return;
+                }
+
+                // Auto-upgrade legacy plaintext password to salted SHA-256 on login
+                if (userData.password && !String(userData.password).startsWith('sha256$') && window.crypto && window.crypto.subtle) {
+                  const upgradedHash = await self.hashPassword(password);
+                  self.db.ref('users/' + username + '/password').set(upgradedHash).catch(() => {});
+                }
+
+                self._clearLoginFailures();
+                const role = userData.role || (username === 'admin' ? 'super_admin' : (username.includes('admin') ? 'admin' : 'teacher'));
+                const profile = {
+                  uid: username,
+                  username: username,
+                  email: userData.email || (username + '@djhss.edu'),
+                  displayName: userData.displayName || (username.toUpperCase()),
+                  designation: userData.designation || (role === 'super_admin' ? 'Super Admin' : (role === 'admin' ? 'Admin' : 'Faculty')),
+                  role: role,
+                  linkedTeacherId: userData.linkedTeacherId || (role === 'teacher' ? username : null),
+                  isActive: true
+                };
+
+                self._setSession(profile);
+                self.logAudit('USER_LOGIN', 'users', username, { method: 'username_auth', role: role });
+                resolve(profile);
+              } else {
+                self._recordLoginFailure();
+                reject(new Error('Incorrect password.'));
               }
-
-              const role = userData.role || (username === 'admin' ? 'super_admin' : (username.includes('admin') ? 'admin' : 'teacher'));
-              const profile = {
-                uid: username,
-                username: username,
-                email: userData.email || (username + '@djhss.edu'),
-                displayName: userData.displayName || (username.toUpperCase()),
-                designation: userData.designation || (role === 'super_admin' ? 'Super Admin' : (role === 'admin' ? 'Admin' : 'Faculty')),
-                role: role,
-                linkedTeacherId: userData.linkedTeacherId || (role === 'teacher' ? username : null),
-                isActive: true
-              };
-
-              self.currentUser = profile;
-              sessionStorage.setItem('djhss_user', JSON.stringify(profile));
-              sessionStorage.setItem('loggedIn', 'true');
-              self.logAudit('USER_LOGIN', 'users', username, { method: 'username_auth', role: role });
-              resolve(profile);
             } else {
-              reject(new Error('Incorrect password.'));
+              // Bootstrap ONLY super_admin if users/admin does not exist yet in DB
+              if (username === 'admin' && password === 'admin') {
+                const hashed = await self.hashPassword('admin');
+                const adminRec = {
+                  uid: 'admin',
+                  username: 'admin',
+                  password: hashed,
+                  displayName: 'SUPER ADMINISTRATOR',
+                  designation: 'Super Admin',
+                  email: 'admin@djhss.edu',
+                  phone: '',
+                  role: 'super_admin',
+                  isActive: true,
+                  createdAt: new Date().toISOString(),
+                  updatedAt: new Date().toISOString()
+                };
+                self.db.ref('users/admin').set(adminRec).catch(() => {});
+                self._clearLoginFailures();
+                const adminProfile = {
+                  uid: 'admin',
+                  username: 'admin',
+                  email: 'admin@djhss.edu',
+                  displayName: 'SUPER ADMINISTRATOR',
+                  designation: 'Super Admin',
+                  role: 'super_admin',
+                  isActive: true
+                };
+                self._setSession(adminProfile);
+                resolve(adminProfile);
+              } else {
+                self._recordLoginFailure();
+                reject(new Error('Account not found. Please check your username.'));
+              }
             }
-          } else {
-            // Default bootstrap credentials support for initial setup
-            if (username === 'admin' && password === 'admin') {
-              const adminProfile = {
-                uid: 'admin',
-                username: 'admin',
-                email: 'admin@djhss.edu',
-                displayName: 'Super Administrator',
-                designation: 'Super Admin',
-                role: 'super_admin',
-                isActive: true
-              };
-              self.currentUser = adminProfile;
-              sessionStorage.setItem('djhss_user', JSON.stringify(adminProfile));
-              sessionStorage.setItem('loggedIn', 'true');
-              resolve(adminProfile);
-            } else if (username === 'teacher' && password === 'teacher') {
-              const teacherProfile = {
-                uid: 'teacher',
-                username: 'teacher',
-                email: 'teacher@djhss.edu',
-                displayName: 'Faculty Staff',
-                role: 'teacher',
-                linkedTeacherId: 'TCH_GENERAL',
-                isActive: true
-              };
-              self.currentUser = teacherProfile;
-              sessionStorage.setItem('djhss_user', JSON.stringify(teacherProfile));
-              sessionStorage.setItem('loggedIn', 'true');
-              resolve(teacherProfile);
-            } else {
-              reject(new Error('Account not found. Please check your username.'));
-            }
+          } catch (err) {
+            reject(err);
           }
         });
       });
@@ -234,6 +366,7 @@
       this.currentUser = null;
       sessionStorage.removeItem('djhss_user');
       sessionStorage.removeItem('loggedIn');
+      sessionStorage.removeItem('djhss_login_at');
       if (this.auth) {
         this.auth.signOut().catch(() => {});
       }
@@ -299,6 +432,18 @@
           } catch (e) {
             this.currentUser = null;
           }
+        }
+      }
+      // Enforce session timeout (8h staff/admin, 2h parent)
+      if (this.currentUser) {
+        const loginAt = parseInt(sessionStorage.getItem('djhss_login_at') || '0', 10);
+        const maxAge = this.currentUser.role === 'parent' ? (2 * 3600 * 1000) : (8 * 3600 * 1000);
+        if (loginAt && (Date.now() - loginAt) > maxAge) {
+          this.currentUser = null;
+          sessionStorage.removeItem('djhss_user');
+          sessionStorage.removeItem('loggedIn');
+          sessionStorage.removeItem('djhss_login_at');
+          return null;
         }
       }
       return this.currentUser;
@@ -571,10 +716,6 @@
           reject(new Error('The username "admin" is reserved for the Super Admin account. Manage it in the Admin Accounts tab.'));
           return;
         }
-        if (!password) {
-          reject(new Error('Password is required.'));
-          return;
-        }
         if (!displayName) {
           reject(new Error('Teacher Full Name is required.'));
           return;
@@ -585,40 +726,48 @@
         const phone = teacherData.phone ? teacherData.phone.trim() : '';
         const isActive = teacherData.isActive !== false;
 
-        const userObj = {
-          uid: cleanUsername,
-          username: cleanUsername,
-          password: password,
-          displayName: displayName,
-          email: email,
-          phone: phone,
-          role: 'teacher',
-          linkedTeacherId: linkedId,
-          isActive: isActive,
-          updatedAt: new Date().toISOString()
-        };
-
-        const teacherMasterObj = {
-          id: linkedId,
-          name: displayName,
-          username: cleanUsername,
-          email: email,
-          phone: phone,
-          isActive: isActive,
-          updatedAt: new Date().toISOString()
-        };
-
-        const updates = {
-          [`users/${cleanUsername}`]: userObj,
-          [`teachers_master/${linkedId}`]: teacherMasterObj
-        };
-
-        self.db.ref(`users/${cleanUsername}`).once('value').then(existingSnap => {
+        self.db.ref(`users/${cleanUsername}`).once('value').then(async existingSnap => {
           const existing = existingSnap.val();
           if (existing && (existing.role === 'admin' || existing.role === 'super_admin')) {
             reject(new Error(`Username "${cleanUsername}" belongs to an Administrator account. Choose a different username.`));
             return;
           }
+          let finalPassword = existing && existing.password ? existing.password : '';
+          if (password) {
+            finalPassword = await self.hashPassword(password);
+          } else if (!finalPassword) {
+            reject(new Error('Password is required for a new teacher account.'));
+            return;
+          }
+
+          const userObj = {
+            uid: cleanUsername,
+            username: cleanUsername,
+            password: finalPassword,
+            displayName: displayName,
+            email: email,
+            phone: phone,
+            role: 'teacher',
+            linkedTeacherId: linkedId,
+            isActive: isActive,
+            updatedAt: new Date().toISOString()
+          };
+
+          const teacherMasterObj = {
+            id: linkedId,
+            name: displayName,
+            username: cleanUsername,
+            email: email,
+            phone: phone,
+            isActive: isActive,
+            updatedAt: new Date().toISOString()
+          };
+
+          const updates = {
+            [`users/${cleanUsername}`]: userObj,
+            [`teachers_master/${linkedId}`]: teacherMasterObj
+          };
+
           self.db.ref().update(updates).then(() => {
             self.logAudit('SAVE_TEACHER_USER', 'users', cleanUsername, {
               displayName: displayName,
@@ -739,10 +888,6 @@
           reject(new Error('A valid alphanumeric username is required (e.g. principal, correspondent).'));
           return;
         }
-        if (!password) {
-          reject(new Error('Password is required for the admin account.'));
-          return;
-        }
         if (!displayName) {
           reject(new Error('Full Name is required.'));
           return;
@@ -752,10 +897,17 @@
         const role = isPrimarySuper ? 'super_admin' : 'admin';
         const isActive = isPrimarySuper ? true : (adminData.isActive !== false);
 
-        self.db.ref(`users/${cleanUsername}`).once('value').then(snap => {
+        self.db.ref(`users/${cleanUsername}`).once('value').then(async snap => {
           const existing = snap.val();
           if (existing && existing.role === 'teacher') {
             reject(new Error(`Username "${cleanUsername}" is already used by a teacher account. Please choose a different username.`));
+            return;
+          }
+          let finalPassword = existing && existing.password ? existing.password : '';
+          if (password) {
+            finalPassword = await self.hashPassword(password);
+          } else if (!finalPassword) {
+            reject(new Error('Password is required for a new admin account.'));
             return;
           }
           const now = new Date().toISOString();
@@ -763,7 +915,7 @@
           const userObj = {
             uid: cleanUsername,
             username: cleanUsername,
-            password: password,
+            password: finalPassword,
             displayName: displayName,
             designation: isPrimarySuper ? 'Super Admin' : designation,
             email: adminData.email ? adminData.email.trim().toLowerCase() : (existing && existing.email ? existing.email : ''),
@@ -2280,7 +2432,7 @@
         '<' + '/head>' +
         '<body>' +
           '<div class="p-toolbar">' +
-            '<div class="p-toolbar-title">' + String(title || 'DJHSS Report Preview') + ' (' + (isPortrait ? 'A4 Portrait' : 'A4 Landscape') + ')<' + '/div>' +
+            '<div class="p-toolbar-title">' + this.escapeHtml(title || 'DJHSS Report Preview') + ' (' + (isPortrait ? 'A4 Portrait' : 'A4 Landscape') + ')<' + '/div>' +
             '<div class="p-toolbar-actions">' +
               '<button type="button" class="p-btn p-btn-print" onclick="window.print()">Print / Save PDF<' + '/button>' +
               '<button type="button" class="p-btn p-btn-close" onclick="window.close()">Close<' + '/button>' +
@@ -2292,7 +2444,7 @@
               '<div class="p-school-sub">Gobichettipalayam, Erode District — Academic Examination Report<' + '/div>' +
             '<' + '/div>' +
             '<div class="p-report-bar">' +
-              '<div class="p-bar-title">' + String(subtitle || title || 'Academic Report') + '<' + '/div>' +
+              '<div class="p-bar-title">' + this.escapeHtml(subtitle || title || 'Academic Report') + '<' + '/div>' +
               '<div class="p-bar-date">Printed: ' + printedOn + '<' + '/div>' +
             '<' + '/div>' +
             cleanHtml +
@@ -2315,5 +2467,12 @@
 
   // Expose to global window
   window.DJHSS = DJHSS;
+
+  // Auto-update copyright range (2024–currentYear) on every page load
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => DJHSS.updateCopyrightYears());
+  } else {
+    DJHSS.updateCopyrightYears();
+  }
 
 })(window);

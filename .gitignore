@@ -6,3 +6,11 @@
 *.xlsx
 .DS_Store
 Thumbs.db
+
+# Secrets & local environment files
+.env
+.env.*
+*.pem
+*.key
+*service-account*.json
+firebase-debug.log*
