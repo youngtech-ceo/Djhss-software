@@ -607,6 +607,16 @@
       });
     },
 
+    deleteSubjectMaster: function (code) {
+      const self = this;
+      const cleanCode = String(code || '').toUpperCase().replace(/\s+/g, '_');
+      if (!cleanCode) return Promise.reject(new Error('Invalid subject code.'));
+      return self.db.ref('subjects_master/' + cleanCode).remove().then(() => {
+        self.logAudit('DELETE_SUBJECT_MASTER', 'subjects_master', cleanCode, {});
+        return true;
+      });
+    },
+
     getStandardSubjects: function (classNum, section) {
       classNum = parseInt(classNum, 10);
       if (classNum <= 10) {
@@ -1049,7 +1059,12 @@
       updates[mirror] = null;
 
       return self.db.ref().update(updates).then(() => {
-        self.logAudit('REMOVE_TEACHER_ASSIGNMENT', 'teacher_assignments', `${academicYearId}_${classNum}_${section}_${subject}`, {});
+        self.logAudit('REMOVE_TEACHER_ASSIGNMENT', 'teacher_assignments', `${academicYearId}_${classNum}_${section}_${subject}`, {
+          class: classNum,
+          section: section,
+          subject: subject
+        });
+        return true;
       });
     },
 
@@ -1709,6 +1724,51 @@
             });
           });
         }
+      });
+    },
+
+    updateStudentName: function (academicYearId, classNum, section, studentIndex, newName) {
+      const self = this;
+      const cleanName = String(newName || '').trim().toUpperCase();
+      if (!cleanName) return Promise.reject(new Error('Student name cannot be empty.'));
+      return self.getEnrolments(academicYearId, classNum, section).then(list => {
+        if (!list[studentIndex]) throw new Error('Student record not found.');
+        const oldName = list[studentIndex].name;
+        const sid = list[studentIndex].studentId;
+        list[studentIndex].name = cleanName;
+        const updates = {
+          [`enrolments/${academicYearId}/${classNum}/${section}`]: list,
+          [`settings/students/${classNum}/${section}`]: list.map(s => s.name)
+        };
+        if (sid) updates[`students_master/${sid}/name`] = cleanName;
+        return self.db.ref().update(updates).then(() => {
+          self.logAudit('UPDATE_STUDENT_NAME', 'enrolments', sid || `${classNum}_${section}_${studentIndex}`, {
+            oldName: oldName,
+            newName: cleanName
+          });
+          return list[studentIndex];
+        });
+      });
+    },
+
+    deleteStudentFromClass: function (academicYearId, classNum, section, studentIndex) {
+      const self = this;
+      return self.getEnrolments(academicYearId, classNum, section).then(list => {
+        if (!list[studentIndex]) throw new Error('Student record not found.');
+        const removed = list.splice(studentIndex, 1)[0];
+        const updates = {
+          [`enrolments/${academicYearId}/${classNum}/${section}`]: list,
+          [`settings/students/${classNum}/${section}`]: list.map(s => s.name)
+        };
+        return self.db.ref().update(updates).then(() => {
+          self.logAudit('DELETE_STUDENT_ENROLMENT', 'enrolments', removed.studentId || `${classNum}_${section}_${studentIndex}`, {
+            name: removed.name,
+            academicYear: academicYearId,
+            class: classNum,
+            section: section
+          });
+          return removed;
+        });
       });
     },
 
