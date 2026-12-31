@@ -1,636 +1,1111 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Mark Entry</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <!-- Include jsPDF and AutoTable -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.13/jspdf.plugin.autotable.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.11/jspdf.plugin.autotable.min.js"></script>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Class Performance Report | DJHSS</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
 
+  <!-- Core Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.13/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/7.3.0/docx.min.js"></script>
 
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
 
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
-
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/docx/7.3.0/docx.min.js"></script>
-
-    <link rel="icon" href="favicon.ico" type="image/x-icon">
-    <link rel="icon" sizes="16x16" href="favicon-16x16.png">
-    <link rel="icon" sizes="32x32" href="favicon-32x32.png">
-    <link rel="icon" sizes="192x192" href="android-chrome-192x192.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-
-<link rel="manifest" href="/site.webmanifest">
-
-
-<link rel="stylesheet" href="index.css">
-<link rel="stylesheet" href="viewreport.css">
-
-    <style>
-      /* Styling for the report table */
-    </style>
-   
-    <script>
-
-      
-
-
-  // Your web app's Firebase configuration
-const firebaseConfig = {
-  apiKey: "AIzaSyCeQ5M9dqhud_0WSD7P_Lry_jRTMY7ACws",
-  authDomain: "webpage-f7c87.firebaseapp.com",
-  databaseURL: "https://webpage-f7c87-default-rtdb.firebaseio.com",
-  projectId: "webpage-f7c87",
-  storageBucket: "webpage-f7c87.firebasestorage.app",
-  messagingSenderId: "270449608332",
-  appId: "1:270449608332:web:9da8a5339080801025dda9",
-  measurementId: "G-7N6TQNJN5H"
-};
-
-  // Initialize Firebase
-  firebase.initializeApp(firebaseConfig);
-  const database = firebase.database();
-    </script>
-  </head>
+  <!-- Fonts & Styles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   
+  <link rel="stylesheet" href="index.css?v=20261231m">
+  <link rel="stylesheet" href="viewreport.css">
 
- 
-   
+  <script src="teachersname.js"></script>
+  <script src="studentsname.js"></script>
+  <script src="core-db.js?v=20261231m"></script>
+
+  <style>
+    .report-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .report-kpi-item {
+      background: white;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      text-align: center;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .report-kpi-item .kpi-num {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--slate-900);
+      margin-top: 4px;
+    }
+
+    .report-kpi-item .kpi-sub {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--slate-500);
+      letter-spacing: 0.5px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--slate-900);
+      margin: 32px 0 16px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .report-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .report-filter-bar .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .report-filter-bar .form-group label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--slate-600);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+  </style>
 </head>
+
 <body>
-<!-- Navbar -->
 
+  <!-- App Header -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand-wrapper">
+        <div class="brand-emblem">📄</div>
+        <div class="brand-info">
+          <h1>DJHSS - GOBI</h1>
+          <div class="sub-title">Class Academic Analysis & Performance Report</div>
+        </div>
+      </a>
 
-    <h1>Class Analysis</h1>
-</div>
-<div class="nav-buttons-container">
-    <button onclick="goToReports()">← Back to All Reports</button>
-    <button onclick="goToHome()">🏠 Home</button>
-</div>
+      <div class="navbar-badge" id="user-role-badge">
+        <span class="status-dot"></span>
+        <span id="role-display-text">Analytics Active</span>
+      </div>
+    </div>
+  </header>
 
-<script>
-    function goToReports() {
-        window.location.href = "all report.html";
-    }
-    
-    function goToHome() {
-        window.location.href = "index.html";
-    }
-    </script>
-    
+  <!-- Secondary Navigation Bar -->
+  <nav class="menu-bar">
+    <div class="menu-inner">
+      <button class="menu-toggle" onclick="toggleMenu()">☰ Menu</button>
+      <div class="menu-links">
+        <a href="index.html">🏠 Home</a>
+        <a href="all report.html" id="menu-reports-tab" class="active" style="display: none;">📊 All Reports</a>
+        <a href="viewreport.html" id="menu-my-report-tab" class="active" style="display: none;">📄 My Reports</a>
+        <a href="exampage.html">📝 School Mark Entry</a>
+        <a href="compare.html" id="menu-compare-tab" style="display: none;">📈 Compare Marks</a>
+        <a href="admin.html" id="menu-admin-tab" style="display: none;">⚙️ Admin Panel</a>
+        <a href="helpdesk.html">💬 Help Desk</a>
+        <a href="javascript:void(0)" onclick="DJHSS.logout()" class="signout">Sign Out ⎋</a>
+      </div>
+    </div>
+  </nav>
 
-<script>
-
-
-function toggleMenu() {
-    const menuLinks = document.querySelector('.menu-links');
-    menuLinks.classList.toggle('show');
-}
-
-</script>
-
-    
-    <br><br>
-
-
-
-
-
-
-
-
-
-  
-    
-
-
-
-
-
-
-<div id="compare" style="visibility: visible;">
-    
-  <div id="aa" >
-
-    <label for="exam-type">Select Exam Type:</label>
-    <select id="exam-type">
-      <option >Select</option>
-      <option value="1st-Midterm">1st-Midterm</option>
-      <option value="QUATERLY">QUATERLY</option>
-      <option value="2nd Midterm">2nd Midterm</option>
-      <option value="HALFYEARLY">HALFYEARLY</option>
-      <option value="REVISION-1">REVISION-1</option>
-      <option value="REVISION-2">REVISION-2</option>
-      <option value="REVISION-3">REVISION-3</option>
-      <option value="ANNUAL EXAM">ANNUAL EXAM</option>
-    </select>
-
-    <label>Class:</label>
-    <select id="class-select">
-      <option value="">Select Class</option>
-      <option value="6">6th Standard</option>
-      <option value="7">7th Standard</option>
-      <option value="8">8th Standard</option>
-      <option value="9">9th Standard</option>
-      <option value="10">10th Standard</option>
-      <option value="11">11th Standard</option>
-      <option value="12">12th Standard</option>
-    </select>
-    <label>Section:</label>
-    <select id="section-select" style="display: none;">
-      <option value="">Select Section</option>
-      <option value="A">A</option>
-      <option value="A1">A1</option>
-      <option value="B">B</option>
-      <option value="C">C</option>
-      <option value="D">D</option>
-      <option value="E">E</option>
-      <option value="F">F</option>
-    </select>
-   
-    <button id="view-report-button">View Report</button>
-    
-
-
-
+  <!-- Navigation Action Buttons -->
+  <div class="nav-buttons-container">
+    <button onclick="goToReports()" id="btn-back-reports" class="btn-nav-action" style="display: none;">← Back to All Reports</button>
+    <button onclick="goToHome()" class="btn-nav-action">🏠 Home Dashboard</button>
+    <button onclick="printViewReport()" class="btn-nav-action" style="margin-left: auto;">🖨️ Print Marksheet</button>
   </div>
 
- 
-  <div id="result"></div>
-  <div id="report-container"></div>
-    </div></div>
-    <script>
-        function adjustElementWidth() {
-          const elements = document.querySelectorAll(" #student-list-container, #result, #report-container");
-        
-          elements.forEach(element => {
-            if (window.innerWidth > 1024) {
-              element.style.width = '60%';
-            } else if (window.innerWidth <= 1024 && window.innerWidth > 768) {
-              element.style.width = '80%';
-            } else if (window.innerWidth <= 768 && window.innerWidth > 480) {
-              element.style.width = '90%';
-            } else {
-              element.style.width = '95%';
-            }
-          });
-        }
-        
-        // Adjust on load and resize
-        window.onload = adjustElementWidth;
-        window.onresize = adjustElementWidth;
-        </script>
-        
-  
+  <main class="app-container">
+
+    <!-- Page Hero Banner -->
+    <div class="page-hero" style="border-radius: 20px; margin-bottom: 24px;">
+      <div class="page-hero-inner">
+        <div class="page-title-group">
+          <h2>📊 Class Examination Performance Marksheet</h2>
+          <p>Generate detailed student mark lists, grading distribution, pass/fail metrics, and faculty audits by academic session.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Controls Card -->
+    <div id="compare" class="modern-card">
+      <div class="report-filter-bar">
+
+        <!-- Academic Year -->
+        <div class="form-group">
+          <label for="academic-year-select">Academic Year:</label>
+          <select id="academic-year-select">
+            <option value="">Loading Sessions...</option>
+          </select>
+        </div>
+
+        <!-- Exam Type -->
+        <div class="form-group">
+          <label for="exam-type">Exam Type:</label>
+          <select id="exam-type">
+            <option value="">Select Exam</option>
+            <option value="1st-Midterm">1st-Midterm</option>
+            <option value="QUATERLY">QUATERLY</option>
+            <option value="2nd Midterm">2nd Midterm</option>
+            <option value="HALFYEARLY">HALFYEARLY</option>
+            <option value="REVISION-1">REVISION-1</option>
+            <option value="REVISION-2">REVISION-2</option>
+            <option value="REVISION-3">REVISION-3</option>
+            <option value="ANNUAL EXAM">ANNUAL EXAM</option>
+            <option value="TEST1">TEST 1</option>
+            <option value="TEST2">TEST 2</option>
+            <option value="TEST3">TEST 3</option>
+          </select>
+        </div>
+
+        <!-- Standard -->
+        <div class="form-group">
+          <label for="class-select">Standard:</label>
+          <select id="class-select">
+            <option value="">Select Class</option>
+            <option value="6">6th Standard</option>
+            <option value="7">7th Standard</option>
+            <option value="8">8th Standard</option>
+            <option value="9">9th Standard</option>
+            <option value="10">10th Standard</option>
+            <option value="11">11th Standard</option>
+            <option value="12">12th Standard</option>
+          </select>
+        </div>
+
+        <!-- Section -->
+        <div class="form-group">
+          <label for="section-select">Section:</label>
+          <select id="section-select" style="display: none;">
+            <option value="">Select Section</option>
+            <option value="A">Section A</option>
+            <option value="A1">Section A1</option>
+            <option value="B">Section B</option>
+            <option value="C">Section C</option>
+            <option value="D">Section D</option>
+            <option value="E">Section E</option>
+            <option value="F">Section F</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="align-self: flex-end; display: flex; flex-direction: row; gap: 10px;">
+          <button id="view-report-button">
+            <span>⚡ Generate Full Analysis</span>
+          </button>
+          <button type="button" onclick="printViewReport()" class="btn-secondary">
+            <span>🖨️ Print Report</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Output Containers -->
+    <div id="result"></div>
+    <div id="report-container"></div>
+
+  </main>
+
+  <!-- Student Individual Report Card Modal -->
+  <div id="reportCardModal" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(8px); z-index: 9999; justify-content: center; align-items: center; padding: 20px;">
+    <div style="background: white; border-radius: 20px; max-width: 680px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 32px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); position: relative;">
+      <button onclick="closeReportCardModal()" style="position: absolute; top: 16px; right: 16px; background: var(--slate-100); border: none; font-size: 18px; width: 36px; height: 36px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--slate-600);">&times;</button>
+      
+      <div id="report-card-printable">
+        <div style="text-align: center; border-bottom: 2px solid var(--slate-300); padding-bottom: 16px; margin-bottom: 20px;">
+          <div style="font-size: 28px; margin-bottom: 6px;">🏫</div>
+          <h2 style="font-size: 19px; font-weight: 800; color: #0f172a; margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">DIAMOND JUBILEE HIGHER SECONDARY SCHOOL</h2>
+          <div style="font-size: 13px; color: #475569; font-weight: 600; margin-top: 2px;">GOBICHETTIPALAYAM - 638 452</div>
+          <div style="display: inline-block; background: var(--primary-50); color: var(--primary-700); font-size: 12px; font-weight: 800; padding: 4px 14px; border-radius: 9999px; margin-top: 10px; border: 1px solid var(--primary-200);">
+            OFFICIAL STUDENT PROGRESS REPORT CARD
+          </div>
+        </div>
+
+        <div id="report-card-content"></div>
+
+        <div style="display: flex; justify-content: space-between; margin-top: 40px; padding-top: 20px; text-align: center;">
+          <div style="flex: 1;">
+            <div style="border-top: 1.5px dashed #94a3b8; width: 80%; margin: 0 auto 6px auto;"></div>
+            <span style="font-size: 12px; font-weight: 700; color: #475569;">Class Teacher</span>
+          </div>
+          <div style="flex: 1;">
+            <div style="border-top: 1.5px dashed #94a3b8; width: 80%; margin: 0 auto 6px auto;"></div>
+            <span style="font-size: 12px; font-weight: 700; color: #475569;">Parent / Guardian</span>
+          </div>
+          <div style="flex: 1;">
+            <div style="border-top: 1.5px dashed #94a3b8; width: 80%; margin: 0 auto 6px auto;"></div>
+            <span style="font-size: 12px; font-weight: 700; color: #475569;">Headmaster / Principal</span>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--slate-200);" class="no-print">
+        <button onclick="closeReportCardModal()" class="btn-secondary" style="margin: 0;">Close</button>
+        <button onclick="printStudentReportCard()" class="btn-primary" style="margin: 0;">🖨️ Print Report Card</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>&copy; 2025–2026 YOUNG TECHNOLOGY | Diamond Jubilee Higher Secondary School Portal</footer>
+
   <script>
- 
+    let currentUser = null;
+    let currentAcademicYearId = 'AY_2025_2026';
+    let teacherPermissions = { subjectAssignments: [], classTeacherOf: [] };
 
     const classSelect = document.getElementById("class-select");
     const sectionSelect = document.getElementById("section-select");
-    const subjectSelect = document.getElementById("subject-select");
-    
-    const displayClass = document.getElementById("display-class");
-    const displaySection = document.getElementById("display-section");
-    const displaySubject = document.getElementById("display-subject");
-    const displayTeacher = document.getElementById("display-teacher");
-    const infoDiv = document.getElementById("info-div");
-    const resultDiv = document.getElementById("result");
-    const reportContainer = document.getElementById("report-container");
+    const yearSelect = document.getElementById("academic-year-select");
 
-// Teacher names data remains unchanged
-    </script>
-    
-    <script src="studentsname.js"></script>
-    <script src="teachersname.js"></script>
-    <script>
-    classSelect.addEventListener("change", (e) => {
-    const selectedClass = parseInt(e.target.value);
-    sectionSelect.style.display = "inline";
-
-    let subjects;
-    if (selectedClass <= 10) {
-      subjects = ["TAMIL", "ENGLISH", "MATHS", "SCIENCE", "SOCIAL SCIENCE"];
-    } else if (selectedClass >= 11) {
-        if (selectedSection === 'A') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "BIOLOGY"];
-        }  if (selectedSection === 'A1') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS","PHYSICS", "CHEMISTRY", "COMPUTER_SCIENCE" ];
-        } if (selectedSection === 'B') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "COMPUTER_SCIENCE"];
-        } if (selectedSection === 'C') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "BIOLOGY"];
-        } if (selectedSection === 'D') {
-            subjects = ["TAMIL", "ENGLISH",  "HISTORY","ECONOMICS", "COMMERCE", "ACCOUNTS"];
-        } if (selectedSection === 'E') {
-            subjects = ["TAMIL", "ENGLISH", "ECONOMICS", "COMMERCE", "ACCOUNTS", "COMPUTER_APPLICATION"];
-        } if (selectedSection === 'F') {
-            subjects = ["TAMIL", "ENGLISH", "BIOLOGY","AGRI", "AGRI_PRACTICAL",  "EMPS"];
-        }
-     }
-    
-});
-
-sectionSelect.addEventListener("change", (e) => {
-    const selectedClass = parseInt(classSelect.value);
-    const selectedSection = e.target.value;
-
-    const selectedStudents = students[selectedClass][selectedSection] || [];
-    document.getElementById("student-list-container").innerHTML = ""; // Clear previous data
-
-    const studentListTable = document.createElement("table");
-
-    let subjects;
-   
-    
-    if (selectedClass <= 10) {
-      subjects = ["TAMIL", "ENGLISH", "MATHS", "SCIENCE", "SOCIAL SCIENCE"];
-    } else if (selectedClass >= 11) {
-        if (selectedSection === 'A') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "BIOLOGY"];
-        }  if (selectedSection === 'A1') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS","PHYSICS", "CHEMISTRY", "COMPUTER_SCIENCE" ];
-        } if (selectedSection === 'B') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "COMPUTER_SCIENCE"];
-        } if (selectedSection === 'C') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "BIOLOGY"];
-        } if (selectedSection === 'D') {
-            subjects = ["TAMIL", "ENGLISH",  "HISTORY","ECONOMICS", "COMMERCE", "ACCOUNTS"];
-        } if (selectedSection === 'E') {
-            subjects = ["TAMIL", "ENGLISH", "ECONOMICS", "COMMERCE", "ACCOUNTS", "COMPUTER_APPLICATION"];
-        } if (selectedSection === 'F') {
-            subjects = ["TAMIL", "ENGLISH", "BIOLOGY","AGRI", "AGRI_PRACTICAL",  "EMPS"];
-        }
-     }
-   
-
-
-
-
-
- 
-    fetchStudentMarks(selectedClass, selectedSection);
-    const teacher = teacherNames[selectedClass][selectedSection];
-    displayTeacher.textContent = teacher ? `${teacher.CLASS_TEACHER}` : "Not Assigned";
-
-
-
-    function fetchStudentMarks(selectedClass, selectedSection) {
-    const examType = document.getElementById("exam-type").value; // Get selected exam type
-    const classRef = database.ref(`students/${selectedClass}/${selectedSection}/${examType}`); // Use examType in the path
-    
-
+    function goToReports() { window.location.href = DJHSS.isAdmin() ? "all report.html" : "index.html"; }
+    function goToHome() { window.location.href = "index.html"; }
+    function toggleMenu() {
+      const menuLinks = document.querySelector('.menu-links');
+      if (menuLinks) menuLinks.classList.toggle('show');
     }
 
-});
+    document.addEventListener("DOMContentLoaded", () => {
+      DJHSS.init().then(() => {
+        currentUser = DJHSS.getCurrentUser();
+        if (currentUser) {
+          const roleText = document.getElementById("role-display-text");
+          const adminTab = document.getElementById("menu-admin-tab");
+          const reportsTab = document.getElementById("menu-reports-tab");
+          const myReportTab = document.getElementById("menu-my-report-tab");
+          const compareTab = document.getElementById("menu-compare-tab");
+          const backReportsBtn = document.getElementById("btn-back-reports");
+          if (DJHSS.isAdmin()) {
+            roleText.textContent = `${currentUser.displayName} (Admin)`;
+            if (adminTab) adminTab.style.display = 'inline-flex';
+            if (reportsTab) reportsTab.style.display = 'inline-flex';
+            if (compareTab) compareTab.style.display = 'inline-flex';
+            if (backReportsBtn) backReportsBtn.style.display = 'inline-flex';
+            if (myReportTab) myReportTab.style.display = 'none';
+          } else {
+            roleText.textContent = `${currentUser.displayName} (Faculty)`;
+            if (adminTab) adminTab.style.display = 'none';
+            if (reportsTab) reportsTab.style.display = 'none';
+            if (compareTab) compareTab.style.display = 'none';
+            if (backReportsBtn) backReportsBtn.style.display = 'none';
+            if (myReportTab) myReportTab.style.display = 'inline-flex';
+          }
+        }
 
+        loadAcademicYears().then(() => {
+          applyUrlParams();
+        });
+      });
+    });
 
+    function loadAcademicYears() {
+      return DJHSS.getAcademicYears().then(years => {
+        yearSelect.innerHTML = '';
+        years.forEach(y => {
+          const opt = document.createElement("option");
+          opt.value = y.id;
+          opt.textContent = `${y.year} (${y.status})`;
+          if (y.status === 'Active' || y.isCurrent) {
+            opt.selected = true;
+            currentAcademicYearId = y.id;
+          }
+          yearSelect.appendChild(opt);
+        });
 
+        return loadPermissions();
+      });
+    }
 
+    yearSelect.addEventListener("change", (e) => {
+      currentAcademicYearId = e.target.value;
+      loadPermissions();
+    });
 
+    function loadPermissions() {
+      if (DJHSS.isAdmin()) {
+        populateAllClasses();
+        return Promise.resolve();
+      }
 
+      const teacherName = currentUser ? currentUser.displayName : '';
+      return DJHSS.getTeacherPermittedAssignments(currentAcademicYearId, teacherName).then(perms => {
+        teacherPermissions = perms;
+        populateTeacherClasses();
+      });
+    }
 
+    function populateAllClasses() {
+      classSelect.innerHTML = '<option value="">Select Class</option>';
+      for (let c = 6; c <= 12; c++) {
+        classSelect.innerHTML += `<option value="${c}">${c}th Standard</option>`;
+      }
+    }
 
+    function populateTeacherClasses() {
+      const permittedClasses = new Set();
+      (teacherPermissions.subjectAssignments || []).forEach(a => permittedClasses.add(a.classNum));
+      (teacherPermissions.classTeacherOf || []).forEach(ct => permittedClasses.add(ct.classNum));
 
-
-
-
-
-// Event listener for generating the report
-document.getElementById("view-report-button").addEventListener("click", () => {
-    const examType1 = document.getElementById("exam-type").value; // Get selected Exam Type
-    const selectedClass = parseInt(document.getElementById("class-select").value); // Get selected Class
-    const selectedSection = document.getElementById("section-select").value; // Get selected Section
-
-    // Ensure all fields are selected
-    if (!examType1 || !selectedClass || !selectedSection) {
-        alert("Please select all fields to compare exams.");
+      classSelect.innerHTML = '<option value="">Select Class</option>';
+      if (permittedClasses.size === 0) {
+        classSelect.innerHTML = '<option value="">No Classes Assigned</option>';
+        sectionSelect.style.display = 'none';
         return;
+      }
+
+      Array.from(permittedClasses).sort((a, b) => a - b).forEach(c => {
+        classSelect.innerHTML += `<option value="${c}">${c}th Standard</option>`;
+      });
     }
 
-    const comparisonContainer = document.getElementById("report-container");
-    comparisonContainer.style.visibility = "visible";
-    comparisonContainer.innerHTML = "<h3>Loading Report...</h3>"; // Placeholder while loading data
+    classSelect.addEventListener("change", (e) => {
+      const selectedClass = parseInt(e.target.value);
+      if (selectedClass) {
+        populateSectionsForClass(selectedClass);
+        sectionSelect.style.display = "inline-block";
+      } else {
+        sectionSelect.style.display = "none";
+        sectionSelect.value = "";
+      }
+    });
 
-    const classRef1 = database.ref(`students/${selectedClass}/${selectedSection}/${examType1}`); // Reference for Exam Type 1
+    function populateSectionsForClass(selectedClass) {
+      sectionSelect.innerHTML = '<option value="">Select Section</option>';
 
-    // Fetch the data for the selected exam type
-    classRef1.once('value')
-        .then(snapshot1 => {
-            const marks = snapshot1.val();
-
-            if (marks) {
-                // Now generate the report
-                generateReport(marks, selectedClass, selectedSection, examType1);
-            } else {
-                console.error("Data not found for the selected exams.");
-                alert("Data not found for the selected exams.");
-                comparisonContainer.innerHTML = "<h3>No data found for the selected exams.</h3>";
-            }
-        })
-        .catch((error) => {
-            console.error("Error fetching data: ", error);
-            comparisonContainer.innerHTML = "<h3>Error fetching data. Please try again.</h3>";
+      if (DJHSS.isAdmin()) {
+        ['A', 'A1', 'B', 'C', 'D', 'E', 'F'].forEach(sec => {
+          sectionSelect.innerHTML += `<option value="${sec}">Section ${sec}</option>`;
         });
-});
-
-
-
-
-function generateReport(marks, selectedClass, selectedSection, examType) {
-    const schoolName = "DIAMOND JUBILEE HIGHER SECONDARY SCHOOL";
-    const totalStudents = marks.length;
-
-    let passes = 0;
-    let fails = 0;
-    let absents = 0;
-
-    // Calculate overall class averages, pass percentages, etc.
-    const averageMarks = totalStudents ? (marks.reduce((sum, { total }) => sum + total, 0) / totalStudents).toFixed(2) : 0;
-    const passPercentage = totalStudents ? ((passes / totalStudents) * 100).toFixed(2) : 0;
-
-    let subjects;
-    // Define subjects based on the class and section
-    if (selectedClass <= 10) {
-        subjects = ["TAMIL", "ENGLISH", "MATHS", "SCIENCE", "SOCIAL SCIENCE"];
-    } else if (selectedClass >= 11) {
-        if (selectedSection === 'A') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "BIOLOGY"];
-        }
-        if (selectedSection === 'A1') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "COMPUTER_SCIENCE"];
-        }
-        if (selectedSection === 'B') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "COMPUTER_SCIENCE"];
-        }
-        if (selectedSection === 'C') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "BIOLOGY"];
-        }
-        if (selectedSection === 'D') {
-            subjects = ["TAMIL", "ENGLISH", "HISTORY", "ECONOMICS", "COMMERCE", "ACCOUNTS"];
-        }
-        if (selectedSection === 'E') {
-            subjects = ["TAMIL", "ENGLISH", "ECONOMICS", "COMMERCE", "ACCOUNTS", "COMPUTER_APPLICATION"];
-        }
-        if (selectedSection === 'F') {
-            subjects = ["TAMIL", "ENGLISH", "BIOLOGY", "AGRI", "AGRI_PRACTICAL", "EMPS"];
-        }
-    }
-
-    // Initialize subject-wise tracking variables
-    const subjectTotals = new Array(subjects.length).fill(0);
-    const subjectPasses = new Array(subjects.length).fill(0);
-    const subjectFails = new Array(subjects.length).fill(0);
-    const subjectAbsents = new Array(subjects.length).fill(0);
-    const gradeCounts = subjects.map(() => ({ A: 0, B: 0, C: 0, D: 0 }));
-
-    // Initialize analysis for failure in only one subject
-    const failureSubjectAnalysis = new Array(subjects.length).fill(0); // For students failing only one subject
-    const failureCountByNumberOfSubjects = new Array(subjects.length + 1).fill(0); // Track number of subjects failed
-
-    // Initialize counters for overall percentage ranges
-    const percentageRanges = {
-        below35: 0,
-        between36And60: 0,
-        between61And80: 0,
-        between81And90: 0,
-        between91And99: 0,
-        hundred: 0
-    };
-    marks.forEach(student => {
-        const studentMarks = student.marks || [];
-        let failCount = 0; // Initialize failCount for the student
-        let totalMarks = 0;
-        let isAbsentForClass = false; // Track if student is absent for any subject
-        let allPassed = true; // Track if student passes all subjects
-        let failedSubjects = [];
-
-        studentMarks.forEach((mark, index) => {
-            if (mark === "absent") {
-                subjectAbsents[index]++;
-                isAbsentForClass = true;
-            } else if (typeof mark === "number" && !isNaN(mark)) {
-                subjectTotals[index] += mark;
-                totalMarks += mark;
-
-                if (mark < 35) {
-                    subjectFails[index]++;
-                    failCount++;
-                    failedSubjects.push(subjects[index]);
-                    allPassed = false;
-                } else {
-                    subjectPasses[index]++;
-                }
-
-                if (mark >= 60) gradeCounts[index].A++;
-                else if (mark >= 40 && mark <= 59) gradeCounts[index].B++;
-                else if (mark >= 26 && mark <= 39) gradeCounts[index].C++;
-                else if (mark <= 25) gradeCounts[index].D++;
-                else gradeCounts[index].D++;
-            }
+      } else {
+        const permittedSections = new Set();
+        (teacherPermissions.subjectAssignments || []).forEach(a => {
+          if (a.classNum === selectedClass) permittedSections.add(a.section);
         });
-        // Only update failure data if the student is not absent
-        if (failCount !== "Absent") {
-            if (!isAbsentForClass) {
-                // Update failure count by the number of subjects failed (only if student is not absent)
-                failureCountByNumberOfSubjects[failCount]++;
-                
-                // If the student failed only one subject, track it in the failureSubjectAnalysis
-                if (failCount === 1) {
-                    const failedSubjectIndex = subjects.indexOf(failedSubjects[0]);
-                    failureSubjectAnalysis[failedSubjectIndex]++;
-                }
-            }
+        (teacherPermissions.classTeacherOf || []).forEach(ct => {
+          if (ct.classNum === selectedClass) permittedSections.add(ct.section);
+        });
 
-            // If the student is absent for any subject, mark as "Absent"
-            if (isAbsentForClass) {
-                student.status = "Absent";
-                failCount = "Absent";
-                absents++;
-            } else {
-                // Otherwise, set status based on if student passed all subjects
-                student.status = allPassed ? "Pass" : "Fail";
-            }
-        }
-
-        student.totalMarks = totalMarks;  // Add total marks to student object
-        student.failCount = failCount; // Store fail count in student object
-
-        const percentage = (totalMarks / (subjects.length * 100)) * 100;
-
-        if (percentage < 35) {
-            percentageRanges.below35++;
-        } else if (percentage >= 36 && percentage <= 60) {
-            percentageRanges.between36And60++;
-        } else if (percentage >= 61 && percentage <= 80) {
-            percentageRanges.between61And80++;
-        } else if (percentage >= 81 && percentage <= 90) {
-            percentageRanges.between81And90++;
-        } else if (percentage >= 91 && percentage <= 99) {
-            percentageRanges.between91And99++;
-        } else if (percentage === 100) {
-            percentageRanges.hundred++;
-        }
-    });
-
-    // Update pass and fail counts excluding absentees
-    passes = marks.filter(student => student.status === "Pass").length;
-    fails = marks.filter(student => student.status === "Fail").length;
-
-    const subjectAverages = subjectTotals.map((total, index) =>
-        (total / (totalStudents - subjectAbsents[index])).toFixed(2)
-    );
-
-    const subjectPassPercentages = subjectPasses.map((passCount, index) => {
-        const totalStudentsForSubject = totalStudents - subjectAbsents[index];
-        return totalStudentsForSubject > 0 ? ((passCount / totalStudentsForSubject) * 100).toFixed(2) : 0;
-    });
-
-    const subjectPresent = subjectAbsents.map(absentCount => totalStudents - absentCount);
-
-    function getGradeAndColor(mark) {
-        if (mark === "Absent") return { grade: "Absent", color: "gray" };
-        if (mark <= 25) return { grade: "D", color: "red" };
-        if (mark >= 26 && mark <= 39) return { grade: "C", color: "orange" };
-        if (mark >= 40 && mark <= 59) return { grade: "B", color: "blue" };
-         if (mark >= 60 ) return { grade: "A", color: "green" };
-        return { grade: "A", color: "green" };
+        Array.from(permittedSections).sort().forEach(sec => {
+          sectionSelect.innerHTML += `<option value="${sec}">Section ${sec}</option>`;
+        });
+      }
     }
 
-    // Sort students based on total marks in descending order and assign ranks
-    let sortedStudents = marks.filter(student => student.status === "Pass").sort((a, b) => b.totalMarks - a.totalMarks);
+    function getSubjects(selectedClass, selectedSection) {
+      return DJHSS.getStandardSubjects(selectedClass, selectedSection);
+    }
 
-    // Assign ranks
-    sortedStudents.forEach((student, index) => {
-        student.rank = index + 1;  // Rank starts from 1
+    // View Report Click Handler
+    document.getElementById("view-report-button").addEventListener("click", () => {
+      const examType1 = document.getElementById("exam-type").value;
+      const selectedClass = parseInt(document.getElementById("class-select").value);
+      const selectedSection = document.getElementById("section-select").value;
+
+      if (!examType1 || !selectedClass || !selectedSection) {
+        alert("Please select Exam Type, Class, and Section.");
+        return;
+      }
+
+      const comparisonContainer = document.getElementById("report-container");
+      comparisonContainer.style.visibility = "visible";
+      comparisonContainer.innerHTML = `
+        <div style="text-align: center; padding: 40px; background: white; border-radius: 16px; border: 1px solid var(--slate-200);">
+          <div style="font-size: 32px; margin-bottom: 12px;">⏳</div>
+          <h3 style="color: var(--primary-700);">Fetching Exam Data from Cloud...</h3>
+          <p style="color: var(--slate-500); font-size: 14px;">Computing grades, ranks, subject averages, and failure distributions for ${currentAcademicYearId}.</p>
+        </div>
+      `;
+
+      // Fetch scoped marks and teacher assignments
+      Promise.all([
+        DJHSS.getExamMarks(currentAcademicYearId, selectedClass, selectedSection, examType1),
+        DJHSS.getTeacherAssignments(currentAcademicYearId)
+      ]).then(([marks, allAssignments]) => {
+        const classAssignments = (allAssignments[selectedClass] && allAssignments[selectedClass][selectedSection]) || {};
+        if (marks && marks.length > 0) {
+          generateReport(marks, selectedClass, selectedSection, examType1, classAssignments);
+        } else {
+          comparisonContainer.innerHTML = `
+            <div style="text-align: center; padding: 40px; background: white; border-radius: 16px; border: 1px solid var(--slate-200);">
+              <div style="font-size: 36px; margin-bottom: 12px;">📭</div>
+              <h3 style="color: var(--slate-800);">No Marks Found</h3>
+              <p style="color: var(--slate-500); font-size: 14px;">No exam marks recorded for <strong>${selectedClass}th - Section ${selectedSection}</strong> in <strong>${examType1}</strong> for session <strong>${yearSelect.options[yearSelect.selectedIndex]?.text || ''}</strong>.</p>
+              <a href="exampage.html?year=${currentAcademicYearId}&class=${selectedClass}&section=${selectedSection}&exam=${encodeURIComponent(examType1)}" class="btn-primary" style="display: inline-block; margin-top: 16px;">Go to School Mark Entry →</a>
+            </div>
+          `;
+        }
+      }).catch(error => {
+        console.error("Error fetching data: ", error);
+        comparisonContainer.innerHTML = `
+          <div style="text-align: center; padding: 30px; background: #fef2f2; border-radius: 16px; color: #dc2626;">
+            <h3>Error Fetching Cloud Data</h3>
+            <p>${error.message}</p>
+          </div>
+        `;
+      });
     });
 
-    // Calculate overall class percentage
-    const totalPresentStudents = marks.filter(student =>
-        student.marks.every(mark => mark !== "absent")
-    ).length; // Calculate overall class percentage
-    const overallClassPercentage = totalPresentStudents
-        ? ((passes / totalPresentStudents) * 100).toFixed(2)
-        : 0;
+    function generateReport(marks, selectedClass, selectedSection, examType, classAssignments) {
+      const schoolName = "DIAMOND JUBILEE HIGHER SECONDARY SCHOOL - GOBI";
+      const sessionLabel = yearSelect.options[yearSelect.selectedIndex]?.text.split(' ')[0] || '2025–2026';
+      const subjects = getSubjects(selectedClass, selectedSection);
+      const totalStudents = marks.length;
 
-    // Generate the report HTML
-    const reportContainer = document.getElementById("report-container");
-    reportContainer.innerHTML = `
-        <table>
-            <tbody>
-                <tr>
-                    <th colspan="6">SCHOOL: ${schoolName}</th>
-                    <th colspan="6">EXAM TYPE: ${examType}</th>
+      // Store current report context for individual report card generation
+      window.currentReportContext = { marks, selectedClass, selectedSection, examType, sessionLabel, subjects, classAssignments };
+
+      let passes = 0;
+      let fails = 0;
+      let absents = 0;
+      let subjectPasses = Array(subjects.length).fill(0);
+      let subjectFails = Array(subjects.length).fill(0);
+      let subjectAbsents = Array(subjects.length).fill(0);
+      let subjectTotals = Array(subjects.length).fill(0);
+      let gradeCounts = Array(subjects.length).fill(null).map(() => ({ A: 0, B: 0, C: 0, D: 0 }));
+      let failureCountByNumberOfSubjects = {};
+      let failureSubjectAnalysis = Array(subjects.length).fill(0);
+
+      marks.forEach(student => {
+        let studentTotal = 0;
+        let isPass = true;
+        let isAbsentAll = true;
+        let failedSubjectsCount = 0;
+        let failedSubjectIndices = [];
+
+        student.marks.forEach((mark, index) => {
+          if (mark !== "absent" && mark !== "00") {
+            isAbsentAll = false;
+            studentTotal += mark;
+            subjectTotals[index] += mark;
+
+            if (mark >= 35) {
+              subjectPasses[index]++;
+            } else {
+              subjectFails[index]++;
+              isPass = false;
+              failedSubjectsCount++;
+              failedSubjectIndices.push(index);
+            }
+
+            if (mark >= 60) gradeCounts[index].A++;
+            else if (mark >= 40) gradeCounts[index].B++;
+            else if (mark >= 26) gradeCounts[index].C++;
+            else gradeCounts[index].D++;
+          } else {
+            subjectAbsents[index]++;
+            isPass = false;
+            failedSubjectsCount++;
+            failedSubjectIndices.push(index);
+          }
+        });
+
+        student.totalMarks = studentTotal;
+        student.status = isAbsentAll ? "Absent" : isPass ? "Pass" : "Fail";
+        student.failCount = failedSubjectsCount;
+
+        if (student.status === "Pass") passes++;
+        else if (student.status === "Fail") fails++;
+        else absents++;
+
+        if (failedSubjectsCount > 0) {
+          failureCountByNumberOfSubjects[failedSubjectsCount] = (failureCountByNumberOfSubjects[failedSubjectsCount] || 0) + 1;
+        }
+
+        if (failedSubjectsCount === 1) {
+          failureSubjectAnalysis[failedSubjectIndices[0]]++;
+        }
+      });
+
+      const subjectPassPercentages = subjectPasses.map((passCount, index) => {
+        const totalValid = totalStudents - subjectAbsents[index];
+        return totalValid ? ((passCount / totalValid) * 100).toFixed(2) : "0.00";
+      });
+
+      const subjectAverages = subjectTotals.map((total, index) => {
+        const totalValid = totalStudents - subjectAbsents[index];
+        return totalValid ? (total / totalValid).toFixed(2) : "0.00";
+      });
+
+      const subjectPresent = subjectAbsents.map(absentCount => totalStudents - absentCount);
+
+      function getGradeInfo(mark) {
+        if (mark === "absent" || mark === "Absent") return { grade: "AB", colorClass: "gradeAbsent", pillClass: "Absent" };
+        if (typeof mark !== "number" || isNaN(mark)) return { grade: "-", colorClass: "", pillClass: "" };
+        if (mark <= 25) return { grade: "D", colorClass: "gradeD", pillClass: "D" };
+        if (mark >= 26 && mark <= 39) return { grade: "C", colorClass: "gradeC", pillClass: "C" };
+        if (mark >= 40 && mark <= 59) return { grade: "B", colorClass: "gradeB", pillClass: "B" };
+        return { grade: "A", colorClass: "gradeA", pillClass: "A" };
+      }
+
+      // Rank passed students
+      let sortedStudents = marks.filter(student => student.status === "Pass").sort((a, b) => b.totalMarks - a.totalMarks);
+      sortedStudents.forEach((student, index) => {
+        student.rank = index + 1;
+      });
+
+      const totalPresentStudents = marks.filter(s => s.status !== "Absent").length;
+      const overallClassPercentage = totalPresentStudents ? ((passes / totalPresentStudents) * 100).toFixed(2) : "0.00";
+
+      const reportContainer = document.getElementById("report-container");
+
+      const isAdmin = DJHSS.isAdmin();
+      const isClassTeacher = (teacherPermissions.classTeacherOf || []).some(
+        ct => ct.classNum === selectedClass && ct.section === selectedSection
+      );
+
+      // =======================================================================
+      // ROLE-SCOPED VIEW: If user is a Subject Teacher (not Class Teacher/Admin)
+      // They can only view the report of their assigned subject!
+      // =======================================================================
+      if (!isAdmin && !isClassTeacher) {
+        const teacherName = (currentUser.displayName || '').trim().toUpperCase();
+        const mySubjectIndices = [];
+        subjects.forEach((sub, sIdx) => {
+          const assignedTo = (classAssignments[sub] || (teacherNames[selectedClass] && teacherNames[selectedClass][selectedSection] && teacherNames[selectedClass][selectedSection][sub]) || '').trim().toUpperCase();
+          if (assignedTo === teacherName) {
+            mySubjectIndices.push(sIdx);
+          }
+        });
+
+        if (mySubjectIndices.length === 0) {
+          reportContainer.innerHTML = `
+            <div style="text-align: center; padding: 40px; background: white; border-radius: 16px; border: 1.5px solid var(--slate-200);">
+              <div style="font-size: 36px; margin-bottom: 8px;">🔒</div>
+              <h3 style="color: var(--slate-800);">Access Restricted</h3>
+              <p style="color: var(--slate-500); font-size: 14px;">You are not assigned to teach any subjects for <strong>${selectedClass}th Standard - Section ${selectedSection}</strong>.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const requestedSubject = (window._requestedSubjectParam || '').trim().toUpperCase();
+        let primarySubIdx = mySubjectIndices[0];
+        if (requestedSubject) {
+          const matched = mySubjectIndices.find(idx => (subjects[idx] || '').trim().toUpperCase() === requestedSubject);
+          if (matched !== undefined) primarySubIdx = matched;
+        }
+        const primarySubName = subjects[primarySubIdx];
+        const subPassCount = subjectPasses[primarySubIdx];
+        const subFailCount = subjectFails[primarySubIdx];
+        const subAbsentCount = subjectAbsents[primarySubIdx];
+        const subPassPct = subjectPassPercentages[primarySubIdx];
+        const subAvg = subjectAverages[primarySubIdx];
+
+        const multiSubSwitcher = mySubjectIndices.length > 1
+          ? `<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">` +
+            mySubjectIndices.map(idx => {
+              const sName = subjects[idx];
+              const isActive = idx === primarySubIdx;
+              const style = isActive
+                ? 'background:#ffffff; color:#1e3a8a; border:1px solid #fff;'
+                : 'background:rgba(255,255,255,0.18); color:#fff; border:1px solid rgba(255,255,255,0.35);';
+              return `<button type="button" onclick="window._requestedSubjectParam='${sName}'; document.getElementById('view-report-button').click();" style="${style} padding:4px 12px; border-radius:9999px; font-size:12px; font-weight:700; cursor:pointer;">${sName}</button>`;
+            }).join('') +
+            `</div>`
+          : '';
+
+        reportContainer.innerHTML = `
+          <!-- Subject Teacher Role Banner -->
+          <div class="subject-report-banner" style="background: linear-gradient(135deg, #1e3a8a, #2563eb); color: white; padding: 18px 24px; border-radius: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; box-shadow: var(--shadow-sm);">
+            <div>
+              <div style="font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #93c5fd;">📖 Subject Teacher Report</div>
+              <h3 style="font-size: 20px; font-weight: 800; margin: 4px 0;">${primarySubName} Performance Analysis</h3>
+              <div style="font-size: 13px; color: #dbeafe;">${selectedClass}th Standard - Section ${selectedSection} | Examination: ${examType} | Session: ${sessionLabel}</div>
+              ${multiSubSwitcher}
+            </div>
+            <div class="banner-faculty-pill" style="background: rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 9999px; font-weight: 700; font-size: 13px; border: 1px solid rgba(255,255,255,0.25);">
+              👤 Faculty: ${currentUser.displayName}
+            </div>
+          </div>
+
+          <!-- Subject KPI Summary Cards -->
+          <div class="report-kpis">
+            <div class="report-kpi-item" style="border-top: 3px solid #2563eb;">
+              <div class="kpi-sub">${primarySubName} Pass Rate</div>
+              <div class="kpi-num" style="color: #2563eb;">${subPassPct}%</div>
+            </div>
+            <div class="report-kpi-item" style="border-top: 3px solid #64748b;">
+              <div class="kpi-sub">Total Students</div>
+              <div class="kpi-num">${totalStudents}</div>
+            </div>
+            <div class="report-kpi-item" style="border-top: 3px solid #10b981;">
+              <div class="kpi-sub">Passed in ${primarySubName}</div>
+              <div class="kpi-num" style="color: #10b981;">${subPassCount}</div>
+            </div>
+            <div class="report-kpi-item" style="border-top: 3px solid #ef4444;">
+              <div class="kpi-sub">Failed in ${primarySubName}</div>
+              <div class="kpi-num" style="color: #ef4444;">${subFailCount}</div>
+            </div>
+            <div class="report-kpi-item" style="border-top: 3px solid #f59e0b;">
+              <div class="kpi-sub">Subject Absents</div>
+              <div class="kpi-num" style="color: #f59e0b;">${subAbsentCount}</div>
+            </div>
+          </div>
+
+          <!-- Student-Wise Marksheet for This Subject Only -->
+          <div class="section-title">👨‍🎓 Student Marks in ${primarySubName} (${selectedClass}th '${selectedSection}')</div>
+          <div class="table-responsive-wrapper">
+            <table class="has-fixed-layout">
+              <colgroup>
+                <col style="width: 6%;">
+                <col style="width: 34%;">
+                <col style="width: 14%;">
+                <col style="width: 10%;">
+                <col style="width: 13%;">
+                <col style="width: 23%;">
+              </colgroup>
+              <thead>
+                <tr class="school-name-row no-print">
+                  <th colspan="6">${schoolName} | SESSION: ${sessionLabel} | EXAM: ${examType} | SUBJECT: ${primarySubName} | CLASS: ${selectedClass}th - '${selectedSection}'</th>
                 </tr>
-                <tr><th colspan="12">Overall Pass Percentage: ${overallClassPercentage}%</th></tr>
                 <tr>
-                    <th>Class</th><td>${selectedClass}</td>
-                    <th>Section</th><td>${selectedSection}</td>
-                    <th>Total Students</th><td>${totalStudents}</td>
-                    <th>Pass Candidates</th><td>${passes}</td>
-                    <th>Fail Candidates</th><td>${fails}</td>
-                    <th>Absent Students</th><td>${absents}</td>
+                  <th class="col-num">#</th>
+                  <th class="col-left">Student Name</th>
+                  <th class="col-num">${primarySubName} Marks</th>
+                  <th class="col-num">Grade</th>
+                  <th class="col-num">Status</th>
+                  <th class="col-left">Faculty</th>
                 </tr>
-                <tr><th colspan="12"></th></tr>
-            </tbody>
-            <tbody>
-                <tr>
-                    <th>Student Name</th>
-                    ${subjects.map(subject => `<th>${subject}</th>`).join('')}
-                    <th>Total Marks</th>
-                    <th>Percentage</th>
-                    <th>Status</th>
-                    <th>Fail Count</th>
-                    <th>Rank</th>
-                </tr>
-                ${marks.map(({ name, marks: studentMarks, total, status, rank, failCount }) => {
-                    const percentage = (total / (subjects.length * 100)) * 100;
-                    return `
-                        <tr>
-                            <td>${name}</td>
-                            ${studentMarks.slice(0, subjects.length).map((mark, index) => {
-                                const { grade, color } = getGradeAndColor(mark);
-                                return `<td style="color: ${color};">${mark === "absent" ? "Absent" : `${mark} (${grade})`}</td>`;
-                            }).join('')}
-                            <td>${total}</td>
-                            <td>${percentage.toFixed(2)}%</td>
-                            <td>${status}</td>
-                            <td>${failCount}</td>
-                            <td>${rank || 'N/A'}</td>
-                        </tr>
-                    `;
+              </thead>
+              <tbody>
+                ${marks.map((student, sIdx) => {
+                  const mVal = student.marks ? student.marks[primarySubIdx] : undefined;
+                  const isAb = mVal === "absent" || mVal === "00";
+                  const numMark = (!isAb && typeof mVal === "number") ? mVal : (!isAb ? parseInt(mVal, 10) : NaN);
+                  const isPass = !isNaN(numMark) && numMark >= 35;
+                  const { grade, pillClass } = getGradeInfo(mVal);
+
+                  const statusHtml = isAb
+                    ? '<span class="grade-pill Absent">ABSENT</span>'
+                    : isPass
+                    ? '<span class="status-pass">PASS</span>'
+                    : '<span class="status-fail">FAIL</span>';
+
+                  return `
+                    <tr>
+                      <td class="col-num" style="color: var(--slate-500); font-weight: 700;">${sIdx + 1}</td>
+                      <td class="col-left" style="font-weight: 700; color: var(--slate-900);">${student.name}</td>
+                      <td class="col-num" style="font-size: 14px; font-weight: 800; color: var(--primary-700);">${isAb ? '00' : (mVal !== undefined ? mVal : '-')}</td>
+                      <td class="col-num"><span class="grade-pill ${pillClass}">${grade}</span></td>
+                      <td class="col-num">${statusHtml}</td>
+                      <td class="col-left" style="font-size: 12.5px; color: var(--slate-600);">👤 ${currentUser.displayName}</td>
+                    </tr>
+                  `;
                 }).join('')}
-                
-                <tr><th colspan="12">Subject Wise Analysis</th></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Subject Performance Summary -->
+          <div class="section-title">📊 Subject Grade Distribution</div>
+          <div class="table-responsive-wrapper">
+            <table class="has-fixed-layout">
+              <colgroup>
+                <col style="width: 14%;">
+                <col style="width: 22%;">
+                <col style="width: 11%;">
+                <col style="width: 9%;">
+                <col style="width: 11%;">
+                <col style="width: 11%;">
+                <col style="width: 11%;">
+                <col style="width: 11%;">
+              </colgroup>
+              <thead>
                 <tr>
-                    <th>Subject</th><th>Teacher Name</th><th>Absent Count</th><th>Present Count</th>
-                    <th>Total Students Passed</th><th>Fail Count</th><th>Average Marks</th>
-                    <th>Pass Percentage</th><th>A Grade</th><th>B Grade</th><th>C Grade</th><th>D Grade</th>
+                  <th class="col-left">Subject</th>
+                  <th class="col-left">Assigned Teacher</th>
+                  <th class="col-num">Avg Marks</th>
+                  <th class="col-num">Pass %</th>
+                  <th class="col-num">A (≥60)</th>
+                  <th class="col-num">B (40-59)</th>
+                  <th class="col-num">C (26-39)</th>
+                  <th class="col-num">D (≤25)</th>
                 </tr>
-                ${subjects.map((subject, index) => {
-                    const teacherName = teacherNames[selectedClass]?.[selectedSection]?.[subject] || "Not Assigned";
-                    return `
-                        <tr>
-                            <td>${subject}</td>
-                            <td>${teacherName}</td>
-                            <td>${subjectAbsents[index]}</td>
-                            <td>${subjectPresent[index]}</td>
-                            <td>${subjectPasses[index]}</td>
-                            <td>${subjectFails[index]}</td>
-                            <td>${subjectAverages[index]}</td>
-                            <td>${subjectPassPercentages[index]}%</td>
-                            <td>${gradeCounts[index].A}</td>
-                            <td>${gradeCounts[index].B}</td>
-                            <td>${gradeCounts[index].C}</td>
-                            <td>${gradeCounts[index].D}</td>
-                        </tr>
-                    `;
-                }).join('')}
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="col-left" style="font-weight: 700; color: var(--slate-800);">${primarySubName}</td>
+                  <td class="col-left" style="font-weight: 600;">👤 ${currentUser.displayName}</td>
+                  <td class="col-num" style="font-weight: 700;">${subAvg}</td>
+                  <td class="col-num"><strong style="color: ${parseFloat(subPassPct) >= 80 ? 'var(--success-600)' : 'var(--danger-600)'}; font-size: 14px;">${subPassPct}%</strong></td>
+                  <td class="col-num"><span class="grade-pill A">${gradeCounts[primarySubIdx].A}</span></td>
+                  <td class="col-num"><span class="grade-pill B">${gradeCounts[primarySubIdx].B}</span></td>
+                  <td class="col-num"><span class="grade-pill C">${gradeCounts[primarySubIdx].C}</span></td>
+                  <td class="col-num"><span class="grade-pill D">${gradeCounts[primarySubIdx].D}</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+        return;
+      }
+
+      // =======================================================================
+      // CLASS TEACHER & ADMIN FULL REPORT VIEW
+      // Shows all subjects, overall class rank, pass rates, and failure distribution
+      // =======================================================================
+      reportContainer.innerHTML = `
+        ${isClassTeacher ? `
+          <div class="subject-report-banner" style="background: linear-gradient(135deg, #064e3b, #047857); color: white; padding: 16px 22px; border-radius: 14px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; box-shadow: var(--shadow-sm);">
+            <div>
+              <span style="font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: #a7f3d0;">⭐ Class Teacher Master Report</span>
+              <h3 style="font-size: 19px; font-weight: 800; margin: 4px 0;">Class Teacher of Grade ${selectedClass}th - Section ${selectedSection}</h3>
+              <p style="font-size: 12.5px; color: #d1fae5; margin: 0;">Full oversight of all subject marks, grade distributions, failure metrics, and student report cards.</p>
+            </div>
+            <span class="banner-faculty-pill" style="background: rgba(255,255,255,0.2); padding: 5px 12px; border-radius: 9999px; font-size: 12.5px; font-weight: 700;">👤 ${currentUser.displayName}</span>
+          </div>
+        ` : ''}
+        <!-- KPI Summary Cards -->
+        <div class="report-kpis">
+          <div class="report-kpi-item" style="border-top: 3px solid #2563eb;">
+            <div class="kpi-sub">Overall Pass Rate</div>
+            <div class="kpi-num" style="color: #2563eb;">${overallClassPercentage}%</div>
+          </div>
+          <div class="report-kpi-item" style="border-top: 3px solid #64748b;">
+            <div class="kpi-sub">Total Students</div>
+            <div class="kpi-num">${totalStudents}</div>
+          </div>
+          <div class="report-kpi-item" style="border-top: 3px solid #10b981;">
+            <div class="kpi-sub">Passed Students</div>
+            <div class="kpi-num" style="color: #10b981;">${passes}</div>
+          </div>
+          <div class="report-kpi-item" style="border-top: 3px solid #ef4444;">
+            <div class="kpi-sub">Failed Candidates</div>
+            <div class="kpi-num" style="color: #ef4444;">${fails}</div>
+          </div>
+          <div class="report-kpi-item" style="border-top: 3px solid #f59e0b;">
+            <div class="kpi-sub">Absent Count</div>
+            <div class="kpi-num" style="color: #f59e0b;">${absents}</div>
+          </div>
+        </div>
+
+        <!-- Student-Wise Table -->
+        <div class="section-title">👨‍🎓 Student Examination Marksheet (${selectedClass}th '${selectedSection}' - ${examType} | Session: ${sessionLabel})</div>
+        <div class="table-responsive-wrapper">
+          <table>
+            <thead>
+              <tr class="school-name-row">
+                <th colspan="${subjects.length + 7}">${schoolName} | SESSION: ${sessionLabel} | EXAM: ${examType} | CLASS: ${selectedClass}th - '${selectedSection}'</th>
+              </tr>
+              <tr>
+                <th style="width: 40px;">#</th>
+                <th>Student Name</th>
+                ${subjects.map(s => `<th>${s}</th>`).join('')}
+                <th>Total Marks</th>
+                <th>Percentage</th>
+                <th>Status</th>
+                <th>Fail Count</th>
+                <th>Rank</th>
+                <th>Report Card</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${marks.map(({ name, marks: studentMarks = [], totalMarks, total, status, rank, failCount }, sIdx) => {
+                const markSum = (typeof totalMarks === "number") ? totalMarks : (total || 0);
+                const percentage = (markSum / (subjects.length * 100)) * 100;
+                let rankBadge = rank ? (rank === 1 ? '🥇 1' : rank === 2 ? '🥈 2' : rank === 3 ? '🥉 3' : `#${rank}`) : '-';
+
+                return `
+                  <tr>
+                    <td style="color: var(--slate-400); font-weight: 600;">${sIdx + 1}</td>
+                    <td style="font-weight: 600; color: var(--slate-800);">${name}</td>
+                    ${subjects.map((sub, idx) => {
+                      const markVal = studentMarks[idx];
+                      const { grade, pillClass } = getGradeInfo(markVal);
+                      if (markVal === "absent") {
+                        return `<td><span class="grade-pill Absent">ABSENT</span></td>`;
+                      }
+                      return `
+                        <td>
+                          <span style="font-weight: 700;">${markVal !== undefined ? markVal : '-'}</span>
+                          <span class="grade-pill ${pillClass}" style="margin-left: 4px;">${grade}</span>
+                        </td>
+                      `;
+                    }).join('')}
+                    <td><strong style="color: var(--primary-700); font-size: 15px;">${markSum}</strong></td>
+                    <td style="font-weight: 600;">${percentage.toFixed(2)}%</td>
+                    <td>
+                      <span class="${status === 'Pass' ? 'status-pass' : status === 'Fail' ? 'status-fail' : 'grade-pill Absent'}">
+                        ${status}
+                      </span>
+                    </td>
+                    <td style="font-weight: 600; color: ${failCount > 0 ? 'var(--danger-600)' : 'var(--slate-500)'};">${failCount}</td>
+                    <td style="font-weight: 700;">${rankBadge}</td>
+                    <td>
+                      <button onclick="openStudentReportCard(${sIdx})" class="btn-primary" style="padding: 4px 10px; font-size: 11.5px; margin: 0; box-shadow: none;">
+                        📄 Card
+                      </button>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
             </tbody>
+          </table>
+        </div>
+
+        <!-- Subject Wise Analysis Table -->
+        <div class="section-title">📊 Subject-Wise Performance & Faculty Audit</div>
+        <div class="table-responsive-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Assigned Teacher</th>
+                <th>Absent</th>
+                <th>Present</th>
+                <th>Passed</th>
+                <th>Failed</th>
+                <th>Average Marks</th>
+                <th>Pass %</th>
+                <th>A Grade</th>
+                <th>B Grade</th>
+                <th>C Grade</th>
+                <th>D Grade</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${subjects.map((subject, index) => {
+                const teacherName = classAssignments[subject] || (teacherNames[selectedClass] && teacherNames[selectedClass][selectedSection] && teacherNames[selectedClass][selectedSection][subject]) || "Not Assigned";
+                const passPct = parseFloat(subjectPassPercentages[index]);
+                const passColor = passPct >= 80 ? 'var(--success-600)' : passPct >= 50 ? 'var(--warning-600)' : 'var(--danger-600)';
+
+                return `
+                  <tr>
+                    <td style="font-weight: 700; color: var(--slate-800);">${subject}</td>
+                    <td style="font-weight: 500;">👤 ${teacherName}</td>
+                    <td>${subjectAbsents[index]}</td>
+                    <td>${subjectPresent[index]}</td>
+                    <td style="font-weight: 700; color: var(--success-600);">${subjectPasses[index]}</td>
+                    <td style="font-weight: 700; color: var(--danger-600);">${subjectFails[index]}</td>
+                    <td style="font-weight: 600;">${subjectAverages[index]}</td>
+                    <td><strong style="color: ${passColor}; font-size: 14px;">${subjectPassPercentages[index]}%</strong></td>
+                    <td><span class="grade-pill A">${gradeCounts[index].A}</span></td>
+                    <td><span class="grade-pill B">${gradeCounts[index].B}</span></td>
+                    <td><span class="grade-pill C">${gradeCounts[index].C}</span></td>
+                    <td><span class="grade-pill D">${gradeCounts[index].D}</span></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Failure Distribution Table -->
+        <div class="section-title">⚠️ Failure Distribution & Subject Impact Analysis</div>
+        <div class="table-responsive-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Students Failing Due to This Subject</th>
+                <th>Failure Category</th>
+                <th>Number of Students</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${subjects.map((subject, index) => {
+                return `
+                  <tr>
+                    <td style="font-weight: 700; color: var(--slate-800);">${subject}</td>
+                    <td style="font-weight: 600; color: var(--danger-600);">${failureSubjectAnalysis[index]}</td>
+                    <td style="color: var(--slate-600);">Failed in exactly ${index + 1} Subject(s)</td>
+                    <td><strong style="color: var(--slate-900);">${failureCountByNumberOfSubjects[index + 1] || 0}</strong></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function applyUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const urlYear = params.get('year');
+      const urlClass = params.get('class');
+      const urlSec = params.get('section');
+      const urlExam = params.get('exam');
+      const urlSubject = params.get('subject');
+
+      if (urlSubject) {
+        window._requestedSubjectParam = urlSubject.trim().toUpperCase();
+      }
+
+      if (urlYear && yearSelect.querySelector(`option[value="${urlYear}"]`)) {
+        yearSelect.value = urlYear;
+        currentAcademicYearId = urlYear;
+      }
+
+      if (urlClass && classSelect.querySelector(`option[value="${urlClass}"]`)) {
+        classSelect.value = urlClass;
+        populateSectionsForClass(parseInt(urlClass));
+        sectionSelect.style.display = "inline-block";
+
+        if (urlSec && sectionSelect.querySelector(`option[value="${urlSec}"]`)) {
+          sectionSelect.value = urlSec;
+          if (urlExam) {
+            document.getElementById("exam-type").value = urlExam;
+            document.getElementById("view-report-button").click();
+          }
+        }
+      }
+    }
+
+    function openStudentReportCard(index) {
+      const ctx = window.currentReportContext;
+      if (!ctx || !ctx.marks || !ctx.marks[index]) return;
+      const s = ctx.marks[index];
+      const total = (typeof s.totalMarks === 'number') ? s.totalMarks : (s.total || 0);
+      const maxPossible = ctx.subjects.length * 100;
+      const pct = ((total / maxPossible) * 100).toFixed(2);
+      const rankDisplay = s.rank ? (s.rank === 1 ? '🥇 1st Rank' : s.rank === 2 ? '🥈 2nd Rank' : s.rank === 3 ? '🥉 3rd Rank' : `#${s.rank}`) : '-';
+
+      const content = document.getElementById("report-card-content");
+      content.innerHTML = `
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 18px; font-size: 13.5px; background: #f8fafc; padding: 14px 18px; border-radius: 12px; border: 1px solid #e2e8f0;">
+          <div><strong>Student Name:</strong> <span style="font-size: 15px; font-weight: 800; color: #0f172a;">${s.name}</span></div>
+          <div><strong>Academic Session:</strong> ${ctx.sessionLabel}</div>
+          <div><strong>Standard & Section:</strong> ${ctx.selectedClass}th Standard — Section '${ctx.selectedSection}'</div>
+          <div><strong>Examination:</strong> ${ctx.examType}</div>
+          <div><strong>Overall Result:</strong> <strong style="color: ${s.status === 'Pass' ? '#16a34a' : '#dc2626'}; font-size: 14px;">${s.status ? s.status.toUpperCase() : '-'}</strong></div>
+          <div><strong>Class Rank:</strong> <strong style="color: #2563eb;">${rankDisplay}</strong></div>
+        </div>
+
+        <table style="width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px;">
+          <thead>
+            <tr style="background: #f1f5f9;">
+              <th style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: left;">Subject</th>
+              <th style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center;">Max Marks</th>
+              <th style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center;">Min Pass</th>
+              <th style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center;">Marks Scored</th>
+              <th style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center;">Grade</th>
+              <th style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center;">Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${ctx.subjects.map((sub, i) => {
+              const m = s.marks ? s.marks[i] : '-';
+              const isAb = m === 'absent' || m === '00';
+              const pass = !isAb && (typeof m === 'number') && m >= 35;
+              let grade = '-';
+              if (isAb) grade = 'AB';
+              else if (typeof m === 'number') {
+                if (m >= 60) grade = 'A';
+                else if (m >= 40) grade = 'B';
+                else if (m >= 26) grade = 'C';
+                else grade = 'D';
+              }
+              return `
+                <tr>
+                  <td style="padding: 8px 10px; border: 1px solid #cbd5e1; font-weight: 700;">${sub}</td>
+                  <td style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center;">100</td>
+                  <td style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center;">35</td>
+                  <td style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center; font-weight: 800;">${isAb ? '<span style=\"color:#ef4444;\">ABSENT</span>' : m}</td>
+                  <td style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center; font-weight: 700;">${grade}</td>
+                  <td style="padding: 8px 10px; border: 1px solid #cbd5e1; text-align: center; font-weight: 700; color: ${pass ? '#16a34a' : '#dc2626'};">${isAb ? 'ABSENT' : pass ? 'PASS' : 'FAIL'}</td>
+                </tr>
+              `;
+            }).join('')}
+            <tr style="background: #f8fafc; font-weight: 800; border-top: 2px solid #94a3b8;">
+              <td style="padding: 10px; border: 1px solid #cbd5e1;">GRAND TOTAL</td>
+              <td style="padding: 10px; border: 1px solid #cbd5e1; text-align: center;">${maxPossible}</td>
+              <td style="padding: 10px; border: 1px solid #cbd5e1; text-align: center;">${ctx.subjects.length * 35}</td>
+              <td style="padding: 10px; border: 1px solid #cbd5e1; text-align: center; color: #1d4ed8; font-size: 15px;">${total}</td>
+              <td style="padding: 10px; border: 1px solid #cbd5e1; text-align: center;">${pct}%</td>
+              <td style="padding: 10px; border: 1px solid #cbd5e1; text-align: center; color: ${s.status === 'Pass' ? '#16a34a' : '#dc2626'};">${s.status ? s.status.toUpperCase() : '-'}</td>
+            </tr>
+          </tbody>
         </table>
-        <h3>Failure Distribution</h3>
-        <table>
-            <tbody>
-                <tr>
-                    <th>Subject</th>
-                    <th>Number of Students Failing Due to This Subject</th>
-                    <th>Number of Subjects Failed</th>
-                    <th>Number of Students</th>
-                </tr>
-            </tbody>
-            <tbody>
-                ${subjects.map((subject, index) => {
-                    return `
-                        <tr>
-                            <td>${subject}</td>
-                            <td>${failureSubjectAnalysis[index]}</td>
-                            <td>No of Fail in ${index + 1} Subject</td>
-                            <td>${failureCountByNumberOfSubjects[index + 1]}</td>
-                        </tr>
-                    `;
-                }).join('')}
-            </tbody>
-        </table>
-       
-    `;
-}
+      `;
 
-</Script>
+      const modal = document.getElementById("reportCardModal");
+      modal.style.display = "flex";
+    }
 
+    function closeReportCardModal() {
+      document.getElementById("reportCardModal").style.display = "none";
+    }
 
+    function printViewReport() {
+      const reportEl = document.getElementById("report-container");
+      const resultEl = document.getElementById("result");
+      const content = ((resultEl && resultEl.innerHTML.trim()) ? resultEl.innerHTML : "") +
+                      ((reportEl && reportEl.innerHTML.trim()) ? reportEl.innerHTML : "");
+      if (!content.trim()) {
+        alert("Please generate a marksheet first before printing.");
+        return;
+      }
+      const cls = document.getElementById("class-select").value;
+      const sec = document.getElementById("section-select").value;
+      const exam = document.getElementById("exam-type").value;
+      const sessionLabel = yearSelect.options[yearSelect.selectedIndex]?.text.split(' ')[0] || currentAcademicYearId;
+      const isSubjectReport = Boolean(reportEl && reportEl.querySelector('.subject-report-banner') && !reportEl.querySelector('.school-name-row th[colspan="10"], .school-name-row th[colspan="11"], .school-name-row th[colspan="12"]'));
+      const firstTableCols = reportEl && reportEl.querySelector('table thead tr:last-child')
+        ? reportEl.querySelectorAll('table thead tr:last-child th').length
+        : 10;
+      const orientation = (isSubjectReport && firstTableCols <= 7) ? 'portrait' : 'landscape';
+      DJHSS.printHtmlReport(
+        'Class Marksheet Report - DJHSS',
+        'CLASS PERFORMANCE ANALYSIS — STD ' + cls + '-' + sec + ' | ' + String(exam || '').toUpperCase() + ' (' + sessionLabel + ')',
+        content,
+        orientation
+      );
+    }
 
+    function printStudentReportCard() {
+      const cardContent = document.getElementById("report-card-printable").innerHTML;
+      const printWin = window.open("", "_blank");
+      const printDoc = printWin.document;
+      printDoc.open();
+      printDoc.write(
+        '<!DOCTYPE html>' +
+        '<html>' +
+        '<head>' +
+          '<title>Student Progress Report Card - DJHSS<' + '/title>' +
+          '<style>' +
+            '@page { size: A4 portrait; margin: 15mm; }' +
+            'body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; color: #1e293b; margin: 0; padding: 12px; }' +
+            'table { width: 100%; border-collapse: collapse; margin-top: 14px; }' +
+            'th, td { border: 1px solid #94a3b8; padding: 8px 10px; }' +
+            'th { background: #f1f5f9; }' +
+          '<' + '/style>' +
+        '<' + '/head>' +
+        '<body>' +
+          cardContent +
+        '<' + '/body>' +
+        '<' + '/html>'
+      );
+      printDoc.close();
+      printWin.focus();
+      setTimeout(() => {
+        printWin.print();
+        printWin.close();
+      }, 350);
+    }
+  </script>
 
-
-  <footer>&copy; 2025 YOUNG TECHNOLOGY | All rights reserved</footer>
-
-  </body>
-
-</html> 
-
+</body>
+</html>

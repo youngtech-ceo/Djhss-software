@@ -1,640 +1,999 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Class Report Analysis</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Faculty Audit & Performance Report | DJHSS</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
 
-    <link rel="stylesheet" href="index.css">
-    <link rel="stylesheet" href="nav.css">
-   <style>
-    body {
-        font-family: 'Inter', 'Segoe UI', sans-serif;
-        background-color: #f4f7fb;
-        margin: 0;
-        padding: 0;
-        color: #334155;
-        line-height: 1.6;
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
+  <!-- Core Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.13/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/7.3.0/docx.min.js"></script>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+
+  <!-- Fonts & Styles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="index.css?v=20261231m">
+
+  <script src="teachersname.js"></script>
+  <script src="studentsname.js"></script>
+  <script src="core-db.js?v=20261231m"></script>
+
+  <style>
+    .teacher-filter-card {
+      background: white;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 24px 28px;
+      margin: 20px auto 28px auto;
+      max-width: 1200px;
+      box-shadow: var(--shadow-sm);
     }
 
-    /* Navbar */
-    .navbar {
-        background: linear-gradient(135deg, #0b1a2d, #1a365d);
-        color: white;
-        text-align: center;
-        padding: 30px 20px;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-        margin-bottom: 30px;
+    .teacher-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: center;
     }
 
-    .navbar h1 {
-        margin: 0;
-        font-size: 28px;
-        font-weight: 700;
-        letter-spacing: -0.5px;
-        color: #fff;
+    .teacher-controls .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
     }
 
-    .nav-buttons-container {
-        margin: 20px;
-        display: flex;
-        gap: 15px;
-        justify-content: center;
+    .teacher-controls .form-group label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--slate-600);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
 
-    .nav-buttons-container button,
-    .button-container button,
-    button {
-        background: linear-gradient(135deg, #2563eb, #1d4ed8);
-        color: white;
-        padding: 12px 24px;
-        border: none;
-        border-radius: 10px;
-        font-size: 16px;
-        font-weight: 600;
-        cursor: pointer;
-        box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
-        transition: all 0.3s ease;
+    .teacher-action-group {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
     }
 
-    .nav-buttons-container button:hover,
-    .button-container button:hover,
-    button:hover {
-        background: linear-gradient(135deg, #1d4ed8, #1e40af);
-        transform: translateY(-2px);
-        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    .section-header-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--slate-900);
+      margin: 32px 0 16px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
-    .button-container {
-        display: flex;
-        justify-content: center;
-        gap: 20px;
-        margin-top: 20px;
+    .class-audit-card {
+      background: #ffffff;
+      border: 1.5px solid var(--slate-200);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
     }
 
-    #compare {
-        background: #ffffff;
-        padding: 30px;
-        border-radius: 16px;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-        border: 1px solid rgba(0,0,0,0.02);
-        max-width: 95%;
-        margin: 0 auto 40px auto;
-        text-align: center;
-        animation: fadeIn 0.8s ease-out forwards;
+    .class-audit-header {
+      background: linear-gradient(135deg, #0b1a2d 0%, #1e3a8a 100%);
+      color: #ffffff;
+      padding: 14px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
-    @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(20px); }
-        to { opacity: 1; transform: translateY(0); }
+    .class-audit-header h3 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
 
-    h1 {
-        color: #1e293b;
-        font-size: 24px;
-        font-weight: 700;
-        margin-bottom: 20px;
+    .class-audit-badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    label {
-        font-weight: 600;
-        margin-right: 10px;
-        color: #334155;
+    .class-audit-pill {
+      background: rgba(255, 255, 255, 0.16);
+      color: #e0f2fe;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      font-size: 12px;
+      font-weight: 700;
     }
 
-    select {
-        padding: 12px 16px;
-        font-size: 15px;
-        border-radius: 10px;
-        border: 1px solid #cbd5e1;
-        background: #f8fafc;
-        color: #334155;
-        outline: none;
-        transition: all 0.3s ease;
-        margin: 0 10px 15px 0;
+    .class-audit-card table,
+    #printable-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      margin: 0;
+      border-radius: 0;
+      box-shadow: none;
     }
 
-    select:focus {
-        border-color: #3b82f6;
-        background: #ffffff;
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    .class-audit-card th,
+    .class-audit-card td,
+    #printable-table th,
+    #printable-table td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--slate-200);
+      border-right: 1px solid var(--slate-100);
+      vertical-align: middle;
+      overflow-wrap: break-word;
+      word-wrap: break-word;
+      font-variant-numeric: tabular-nums;
     }
 
-    /* Table styles */
-    table {
-        width: 100%;
-        border-collapse: collapse;
-        margin: 20px 0;
-        background: white;
-        border-radius: 12px;
-        overflow: hidden;
-        border: 1px solid #e2e8f0;
+    .class-audit-card th:first-child,
+    .class-audit-card td:first-child,
+    #printable-table th:first-child,
+    #printable-table td:first-child {
+      text-align: center;
     }
 
-    th, td {
-        padding: 15px 20px;
-        text-align: center;
-        border-bottom: 1px solid #e2e8f0;
-        border-right: 1px solid #e2e8f0;
+    .class-audit-card th.col-left,
+    .class-audit-card td.col-left,
+    #printable-table th.col-left,
+    #printable-table td.col-left {
+      text-align: left;
     }
 
-    th:last-child, td:last-child {
-        border-right: none;
+    .class-audit-card th.col-num,
+    .class-audit-card td.col-num,
+    #printable-table th.col-num,
+    #printable-table td.col-num {
+      text-align: center;
+      white-space: nowrap;
     }
 
-    th {
-        background: #f8fafc;
-        color: #1e293b;
-        font-weight: 600;
-        text-transform: uppercase;
-        font-size: 13px;
-        letter-spacing: 0.5px;
+    .class-audit-card th:last-child,
+    .class-audit-card td:last-child,
+    #printable-table th:last-child,
+    #printable-table td:last-child {
+      border-right: none;
     }
 
-    tr:nth-child(even) { background-color: #fbfcfd; }
-    tr:hover { background-color: #f1f5f9; }
-
-    /* Summary section */
-    #summary {
-        background: #ffffff;
-        padding: 25px;
-        margin: 20px auto;
-        border-radius: 12px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.03);
-        border: 1px solid rgba(0,0,0,0.02);
-        text-align: left;
-        display: inline-block;
-        min-width: 300px;
+    .class-audit-card thead th,
+    #printable-table thead th {
+      background: #f1f5f9;
+      color: var(--slate-800);
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      border-bottom: 2px solid #cbd5e1;
+      white-space: nowrap;
     }
 
-    #summary p {
-        margin: 10px 0;
-        font-weight: 500;
-        font-size: 16px;
-        color: #475569;
+    .grand-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
     }
 
-    #summary p strong {
-        color: #1e293b;
-    }
-
-    h3 {
-        color: #1e293b;
-        font-size: 20px;
-        font-weight: 700;
-        margin-top: 30px;
-    }
-
-    /* Footer */
-    footer {
-        background: #0f172a;
-        color: #94a3b8;
-        text-align: center;
-        padding: 20px;
-        font-size: 14px;
-        margin-top: auto;
+    .grand-kpi-grid.cols-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     @media (max-width: 768px) {
-        select, button { width: 100%; margin: 5px 0; }
-        table { font-size: 14px; }
-        th, td { padding: 10px; }
+      .grand-kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .class-audit-card,
+      #printable-table {
+        overflow-x: auto;
+      }
     }
-   </style>
 
+    .grand-kpi-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: center;
+    }
 
-<script>
-    // Firebase configuration
-    const firebaseConfig = {
-        apiKey: "AIzaSyCeQ5M9dqhud_0WSD7P_Lry_jRTMY7ACws",
-        authDomain: "webpage-f7c87.firebaseapp.com",
-        databaseURL: "https://webpage-f7c87-default-rtdb.firebaseio.com",
-        projectId: "webpage-f7c87",
-        storageBucket: "webpage-f7c87.firebasestorage.app",
-        messagingSenderId: "270449608332",
-        appId: "1:270449608332:web:9da8a5339080801025dda9",
-        measurementId: "G-7N6TQNJN5H"
-    };
+    .grand-kpi-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--slate-600);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
 
-    // Initialize Firebase
-    const firebaseApp = firebase.initializeApp(firebaseConfig);
-    const database = firebaseApp.database();
+    .grand-kpi-value {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--primary-800);
+      margin-top: 4px;
+    }
 
-    // Teacher data (map of teachers for each class, section, and subject)
-    const teachers = {
-         6: { 
-       A: { TAMIL: "M.K.GOMATHI",   ENGLISH: "K.KAVITHA",           MATHS: "N.KALPANA",   SCIENCE: "A.VASANDIRA",       "SOCIAL SCIENCE": "K.NALINI" },
-       B: { TAMIL: "BHUVANA",       ENGLISH: "N.A.THAVAMANI DEVI ", MATHS: "R.NALLASAMY", SCIENCE: "K.NALINI",          "SOCIAL SCIENCE": "K.NALINI" },
-       C: { TAMIL: "R.SANGEETHA",   ENGLISH: "B.SATHIYASEELAN",     MATHS: "R.NALLASAMY", SCIENCE: "T.AMARAVATHI",      "SOCIAL SCIENCE": "K.M.CHINNASWAMY" },
-       D: { TAMIL: "M.K.GOMATHI",   ENGLISH: "K.KAVITHA",            MATHS: "R.SUDHA",     SCIENCE: "K.M.CHINNASWAMY",   "SOCIAL SCIENCE": "K.NALINI" } },
-   
-       7: { 
-       A: { TAMIL: "M.K.GOMATHI",   ENGLISH: "D.SASIKALA",            MATHS: "S.PONNUSWAMY",              SCIENCE: "S.K.MURUGAMBAL", "SOCIAL SCIENCE": "T.ANGAIYARKANNI" },
-       B: { TAMIL: "KARTHI",        ENGLISH: "R.NIRMALA",             MATHS: "N.KALPANA",                 SCIENCE: "S.K.MURUGAMBAL", "SOCIAL SCIENCE": "T.ANGAIYARKANNI" },
-       C: { TAMIL: "PRITHIVI",      ENGLISH: "S.YASOTHAI",            MATHS: "R.MOHANAMBAL",              SCIENCE: "K.M.CHINNASWAMY","SOCIAL SCIENCE": "PRITHIV" },
-       D: { TAMIL: "GOVINDARAJAN.N",ENGLISH: "R.NIRMALA",             MATHS: "N.KALPANA",                 SCIENCE: "C.VELMURUGAN",   "SOCIAL SCIENCE": "T.ANGAIYARKANNI" }},  
-       
-       8: {
-         A: { TAMIL: "M.ILAMATHI",              ENGLISH: "R.SANDEEP", MATHS: "D.SASIKALA",       SCIENCE: "A.VASANDIRA", "SOCIAL SCIENCE": "R.SHANMUGA VADIVU" },
-       B: { TAMIL: "M.ILAMATHI",                  ENGLISH: "R.SANDEEP", MATHS: "R.SUDHA",             SCIENCE: "K.M.CHINNASWAMY", "SOCIAL SCIENCE": "KARTHI" },
-       C: { TAMIL: "T.C.SILAMBU SELVI",  ENGLISH: "K.JAYASEELAN", MATHS: "R.MOHANAMBAL",       SCIENCE: "C.VELMURUGAN", "SOCIAL SCIENCE": "KARTHI" },
-       D: { TAMIL: "T.C.SILAMBU SELVI",      ENGLISH: "B.SATHIYASEELAN",  MATHS: "N.A.THAVAMANI DEVI", SCIENCE: "T.AMARAVATHI", "SOCIAL SCIENCE": "KARTHI" } },
-  
-       9: {
-         A: { TAMIL: "M.K.GOMATHI",   ENGLISH: "R.NIRMALA",            MATHS: "R.MOHANAMBAL",       SCIENCE: "A.VASANDIRA",     "SOCIAL SCIENCE": "N.DHANALAXMI" },
-       B: { TAMIL: "M.ILAMATHI",      ENGLISH: "K.KAVITHA",            MATHS: "N.A.THAVAMANI DEVI", SCIENCE: "B.SATHIYASEELAN", "SOCIAL SCIENCE": "T.ANGAIYARKANNI" },
-       C: { TAMIL: "R.SANGEETHA",     ENGLISH: "S.YASOTHAI",           MATHS: "S.PONNUSWAMY",       SCIENCE: "S.K.MURUGAMBAL",  "SOCIAL SCIENCE": "T.ANGAIYARKANNI" },
-       D: { TAMIL: "GOVINDARAJAN.N",  ENGLISH: "K.JAYASEELAN",         MATHS: "R.NALLASAMY",        SCIENCE: "A.VASANDIRA",     "SOCIAL SCIENCE": "R.SHANMUGA VADIVU" },
-       },
+    .grand-kpi-sub {
+      font-size: 11.5px;
+      color: var(--slate-500);
+      margin-top: 2px;
+    }
+  </style>
+</head>
 
-       10: {
-        A: {TAMIL: "M.ILAMATHI",    ENGLISH: "S.YASOTHAI",            MATHS: "D.SASIKALA",            SCIENCE: "S.K.MURUGAMBAL",  "SOCIAL SCIENCE": "N.DHANALAXMI" },
-        B: {TAMIL: "M.K.GOMATHI",   ENGLISH: "K.JAYASEELAN",          MATHS: "R.NALLASAMY",           SCIENCE: "T.AMARAVATHI",    "SOCIAL SCIENCE": "N.DHANALAXMI" },
-        C: {TAMIL: "GOVINDARAJAN.N",ENGLISH: "S.YASOTHAI",            MATHS: "N.KALPANA",             SCIENCE: "C.VELMURUGAN",    "SOCIAL SCIENCE": "N.DHANALAXMI" },
-        D: {TAMIL: "GOVINDARAJAN.N",ENGLISH: "K.JAYASEELAN",          MATHS: "S.PONNUSWAMY",          SCIENCE: "K.M.CHINNASWAMY", "SOCIAL SCIENCE": "PRITHIVI" },
-        E: {TAMIL: "R.SANGEETHA",   ENGLISH: "K.KAVITHA",             MATHS: "N.A.THAVAMANI DEVI",    SCIENCE: "K.NALINI",        "SOCIAL SCIENCE": "PRITHIVI" } },
+<body>
 
-        11: {
-          A: {  TAMIL: "T.C.SILAMBU SELVI", ENGLISH: "P.KALAIVANI", MATHS: "R.SUDHA", PHYSICS: "C.VELMURUGAN", CHEMISTRY: "B.SATHIYASEELAN", BIOLOGY: "K.SUDHA" },
-       A1: {  TAMIL: "T.C.SILAMBU SELVI", ENGLISH: "P.KALAIVANI ", MATHS:  "R.SUDHA", PHYSICS:  "C.VELMURUGAN", CHEMISTRY: "B.SATHIYASEELAN", "COMPUTER_SCIENCE": "T.PRIYA" },
-       B: {  TAMIL: "V.J.BHARATHI", ENGLISH: "R.SANDEEP", MATHS:  "K.S.SENTHILKUMAR", PHYSICS:  "M.SANGEETHA", CHEMISTRY: "R.RAJENDRAN", COMPUTER_SCIENCE: "T.PRIYA" },
-       C: {  TAMIL: "V.J.BHARATHI", ENGLISH: "R.SANDEEP ", MATHS:  "K.S.SENTHILKUMAR", PHYSICS:  "M.SANGEETHA", CHEMISTRY: "R.RAJENDRAN", BIOLOGY: "K.SUDHA" },
-     
-       D: {  TAMIL: "V.J.BHARATHI", ENGLISH: "P.KALAIVANI ", ECONOMICS: "T.PRABAKARAN", ACCOUNTS: "S.R.INDRA", COMMERCE: "YOGAMBAL", HISTORY: "R.SHANMUGA VADIVU" },
-       E: {  TAMIL: "V.J.BHARATHII",ENGLISH: "P.KALAIVANI", ECONOMICS: "T.PRABAKARAN", ACCOUNTS: "S.R.INDRA", COMMERCE: "YOGAMBAL",COMPUTER_APPLICATION: "N.V.SENTHILKUMAR" } ,
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand-wrapper">
+        <div class="brand-emblem">👨‍🏫</div>
+        <div class="brand-info">
+          <h1>DJHSS - GOBI</h1>
+          <div class="sub-title">Faculty Academic Audit & Subject Pass Analysis</div>
+        </div>
+      </a>
 
-       F: {  TAMIL: "T.C.SILAMBU SELVI", ENGLISH: "R.SANDEEP", AGRI: "M.MANSOOR ALI", BIOLOGY: "K.SUDHA", EMPS: "YOGAMBAL", AGRI_PRACTICAL: "M.MANSOOR ALI" } },
+      <div class="navbar-badge" id="user-role-badge">
+        <span class="status-dot"></span>
+        <span id="role-display-text">Audit Active</span>
+      </div>
+    </div>
+  </header>
 
-       12: { 
-        A: {  TAMIL: "V.J.BHARATHI", ENGLISH: "P.KALAIVANI", MATHS: "K.S.SENTHILKUMAR", PHYSICS: "M.SANGEETHA", CHEMISTRY: "R.RAJENDRAN", BIOLOGY: "K.SUDHA" },
-       A1: {  TAMIL: "V.J.BHARATHI", ENGLISH: "P.KALAIVANI", MATHS: "K.S.SENTHILKUMAR", PHYSICS: "M.SANGEETHA", CHEMISTRY: "R.RAJENDRAN", COMPUTER_SCIENCE: "N.V.SENTHILKUMAR" },
-       B: {  TAMIL: "V.J.BHARATHI", ENGLISH: "P.KALAIVANI", MATHS: "K.S.SENTHILKUMAR", PHYSICS: "M.SANGEETHA", CHEMISTRY: "R.RAJENDRAN", COMPUTER_SCIENCE: "N.V.SENTHILKUMAR" },
-       C: {  TAMIL: "V.J.BHARATHI", ENGLISH: "P.KALAIVANI", MATHS: "K.S.SENTHILKUMAR", PHYSICS: "M.SANGEETHA", CHEMISTRY: "R.RAJENDRAN", BIOLOGY: "K.SUDHA" },
-     
-       D: {  TAMIL: "V.J.BHARATHI", ENGLISH: "P.KALAIVANI", ECONOMICS: "T.PRABAKARAN", ACCOUNTS: "S.R.INDRA", COMMERCE: "YOGAMBAL", HISTORY: "R.SHANMUGA VADIVU" },
-       E: {  TAMIL: "V.J.BHARATHI", ENGLISH: "P.KALAIVANI", ECONOMICS: "T.PRABAKARAN", ACCOUNTS: "S.R.INDRA", COMMERCE: "YOGAMBAL",COMPUTER_APPLICATION: "N.V.SENTHILKUMAR" } ,
+  <!-- Secondary Navigation Bar -->
+  <nav class="menu-bar">
+    <div class="menu-inner">
+      <button class="menu-toggle" onclick="toggleMenu()">☰ Menu</button>
+      <div class="menu-links">
+        <a href="index.html">🏠 Home</a>
+        <a href="all report.html" class="active">📊 All Reports</a>
+        <a href="exampage.html">📝 School Mark Entry</a>
+        <a href="viewreport.html">📄 View Report</a>
+        <a href="admin.html" id="menu-admin-tab" style="display: none;">⚙️ Admin Panel</a>
+        <a href="helpdesk.html">💬 Help Desk</a>
+        <a href="javascript:void(0)" onclick="DJHSS.logout()" class="signout">Sign Out ⎋</a>
+      </div>
+    </div>
+  </nav>
 
-       F: {  TAMIL: "V.J.BHARATHI", ENGLISH: "P.KALAIVANI", AGRI: "M.MANSOOR ALI", BIOLOGY: "K.SUDHA", EMPS: "T.PRABAKARAN", AGRI_PRACTICAL: "M.MANSOOR ALI" } }
-       
-      };	
-	
+  <!-- Breadcrumb Actions -->
+  <div class="nav-buttons-container">
+    <button onclick="goToReports()" class="btn-nav-action">← Back to All Reports</button>
+    <button onclick="goToHome()" class="btn-nav-action">🏠 Home Dashboard</button>
+    <button onclick="printReport()" class="btn-nav-action" style="margin-left: auto;">🖨️ Print Audit</button>
+  </div>
 
-    // Function to get the subjects based on class and section
-    function getSubjects(selectedClass, selectedSection) {
-        let subjects;
-    if (selectedClass <= 10) {
-      subjects = ["TAMIL", "ENGLISH", "MATHS", "SCIENCE", "SOCIAL SCIENCE"];
-    } else if (selectedClass >= 11) {
-        if (selectedSection === 'A') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "BIOLOGY"];
-        }  if (selectedSection === 'A1') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS","PHYSICS", "CHEMISTRY", "COMPUTER_SCIENCE" ];
-        } if (selectedSection === 'B') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "COMPUTER_SCIENCE"];
-        } if (selectedSection === 'C') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "BIOLOGY"];
-        } if (selectedSection === 'D') {
-            subjects = ["TAMIL", "ENGLISH",  "HISTORY","ECONOMICS", "COMMERCE", "ACCOUNTS"];
-        } if (selectedSection === 'E') {
-            subjects = ["TAMIL", "ENGLISH", "ECONOMICS", "COMMERCE", "ACCOUNTS", "COMPUTER_APPLICATION"];
-        } if (selectedSection === 'F') {
-            subjects = ["TAMIL", "ENGLISH", "BIOLOGY","AGRI", "AGRI_PRACTICAL",  "EMPS"];
+  <main class="app-container">
+
+    <!-- Page Hero Banner -->
+    <div class="page-hero" style="border-radius: 20px; margin-bottom: 24px;">
+      <div class="page-hero-inner">
+        <div class="page-title-group">
+          <h2>👨‍🏫 Faculty Subject-Wise Performance Audit</h2>
+          <p>Teacher-by-teacher pass percentage, student attendance, class averages, and overall faculty ratings.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Control Card -->
+    <div class="teacher-filter-card">
+      <div class="teacher-controls">
+
+        <!-- Academic Year -->
+        <div class="form-group">
+          <label for="academic-year-select">Academic Year:</label>
+          <select id="academic-year-select">
+            <option value="">Loading Sessions...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="exam-type">Select Exam Type:</label>
+          <select id="exam-type">
+            <option value="">Select Exam</option>
+            <option value="1st-Midterm">1st-Midterm</option>
+            <option value="QUATERLY">QUATERLY</option>
+            <option value="2nd Midterm">2nd Midterm</option>
+            <option value="HALFYEARLY">HALFYEARLY</option>
+            <option value="REVISION-1">REVISION-1</option>
+            <option value="REVISION-2">REVISION-2</option>
+            <option value="REVISION-3">REVISION-3</option>
+            <option value="ANNUAL EXAM">ANNUAL EXAM</option>
+            <option value="TEST1">TEST 1</option>
+            <option value="TEST2">TEST 2</option>
+            <option value="TEST3">TEST 3</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="class-select">Select Standard:</label>
+          <select id="class-select">
+            <option value="">All Standards (6th to 12th)</option>
+            <option value="6">6th Standard</option>
+            <option value="7">7th Standard</option>
+            <option value="8">8th Standard</option>
+            <option value="9">9th Standard</option>
+            <option value="10">10th Standard</option>
+            <option value="11">11th Standard</option>
+            <option value="12">12th Standard</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="view-mode">Report View:</label>
+          <select id="view-mode">
+            <option value="classwise" selected>Class-Wise (6th, 7th, 8th...)</option>
+            <option value="consolidated">Consolidated (Faculty-Wise)</option>
+          </select>
+        </div>
+
+        <div class="form-group teacher-action-group" style="align-self: flex-end;">
+          <button onclick="fetchTeacherReport()" class="btn-primary">
+            <span>⚡ View Teacher's Report</span>
+          </button>
+          <button onclick="printReport()" class="btn-secondary">
+            <span>🖨️ Print Now</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Output Container -->
+    <div id="teacher-report-container" class="table-responsive-wrapper"></div>
+
+  </main>
+
+  <footer>&copy; 2025–2026 YOUNG TECHNOLOGY | Diamond Jubilee Higher Secondary School Portal</footer>
+
+  <script>
+    let currentUser = null;
+    let currentAcademicYearId = 'AY_2025_2026';
+
+    const yearSelect = document.getElementById("academic-year-select");
+
+    function goToReports() { window.location.href = "all report.html"; }
+    function goToHome() { window.location.href = "index.html"; }
+    function toggleMenu() {
+      const menuLinks = document.querySelector('.menu-links');
+      if (menuLinks) menuLinks.classList.toggle('show');
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      DJHSS.init().then(() => {
+        currentUser = DJHSS.getCurrentUser();
+        if (!DJHSS.isAdmin()) {
+          alert("Administrator privileges required to access Faculty Audit Reports. Teachers can view their own Class & Subject Reports from the Dashboard.");
+          window.location.href = "index.html";
+          return;
         }
-     }
-    
+        if (currentUser) {
+          const roleText = document.getElementById("role-display-text");
+          const adminTab = document.getElementById("menu-admin-tab");
+          if (DJHSS.isAdmin()) {
+            roleText.textContent = `${currentUser.displayName} (Admin)`;
+            if (adminTab) adminTab.style.display = 'inline-flex';
+          } else {
+            roleText.textContent = `${currentUser.displayName} (Faculty)`;
+            if (adminTab) adminTab.style.display = 'none';
+          }
+        }
 
-        return subjects;
+        loadAcademicYears();
+      });
+    });
+
+    function loadAcademicYears() {
+      return DJHSS.getAcademicYears().then(years => {
+        yearSelect.innerHTML = '';
+        years.forEach(y => {
+          const opt = document.createElement("option");
+          opt.value = y.id;
+          opt.textContent = `${y.year} (${y.status})`;
+          if (y.status === 'Active' || y.isCurrent) {
+            opt.selected = true;
+            currentAcademicYearId = y.id;
+          }
+          yearSelect.appendChild(opt);
+        });
+      });
     }
-</script>
 
-<script>
-  function fetchTeacherReport() {
-    const examType = document.getElementById("exam-type").value;
-    const selectedClass = document.getElementById("class-select").value;
+    yearSelect.addEventListener("change", (e) => {
+      currentAcademicYearId = e.target.value;
+    });
 
-    if (!examType) {
+    function getSubjects(selectedClass, selectedSection) {
+      return DJHSS.getStandardSubjects(selectedClass, selectedSection);
+    }
+
+    function fetchTeacherReport() {
+      const examType = document.getElementById("exam-type").value;
+      const selectedClass = document.getElementById("class-select").value;
+      const viewMode = document.getElementById("view-mode") ? document.getElementById("view-mode").value : "classwise";
+
+      if (!examType) {
         alert("Please select an exam type.");
         return;
-    }
+      }
 
-    const teacherReportContainer = document.getElementById("teacher-report-container");
-    teacherReportContainer.innerHTML = "<p>Loading...</p>";
+      const teacherReportContainer = document.getElementById("teacher-report-container");
+      teacherReportContainer.innerHTML = `
+        <div style="text-align: center; padding: 40px; background: white; border-radius: 16px;">
+          <div style="font-size: 32px; margin-bottom: 12px;">⏳</div>
+          <h3 style="color: var(--primary-700);">Consolidating Teacher Performance Metrics...</h3>
+          <p style="color: var(--slate-500); font-size: 14px;">Aggregating pass counts, fail counts, and averages across classes for ${currentAcademicYearId}.</p>
+        </div>
+      `;
 
-    let consolidatedData = {};
+      let consolidatedData = {};
+      let classWiseData = {};
+      let sectionStudentCounts = {}; // Unique student count per class-section (never multiplied by subjects!)
+      let sectionOverallStats = {};  // Per-section student-level all-subject pass/fail/absent stats
 
-    // Define subject order preference
-    const generalSubjectOrder = [
+      const generalSubjectOrder = [
         "TAMIL", "ENGLISH", "MATHS", "SCIENCE", "SOCIAL SCIENCE",
         "PHYSICS", "CHEMISTRY", "BIOLOGY", "COMPUTER_SCIENCE",
-        "ECONOMICS",  "ACCOUNTS","COMMERCE", "HISTORY", 
+        "ECONOMICS", "ACCOUNTS", "COMMERCE", "HISTORY", 
         "COMPUTER_APPLICATION", "AGRI", "EMPS", "AGRI_PRACTICAL"
-    ];
+      ];
 
-    Promise.all(
-        Object.keys(teachers).map(classKey => {
-            if (selectedClass && classKey !== selectedClass) return Promise.resolve();
+      // Fetch teacher assignments for selected academic year
+      DJHSS.getTeacherAssignments(currentAcademicYearId).then(assignments => {
+        const teacherDataSource = (assignments && Object.keys(assignments).length > 0) ? assignments : {};
 
-            return Promise.all(
-                Object.keys(teachers[classKey]).map(sectionKey => {
-                    const teacherData = teachers[classKey][sectionKey];
-                    const subjects = getSubjects(classKey, sectionKey);
+        const classKeys = Object.keys(teacherDataSource).sort((a, b) => Number(a) - Number(b));
+        if (classKeys.length === 0) {
+          const sessionLabel = yearSelect.options[yearSelect.selectedIndex]?.text || currentAcademicYearId;
+          teacherReportContainer.innerHTML = `
+            <div style="text-align: center; padding: 40px; background: white; border-radius: 16px; border: 1.5px solid var(--slate-200);">
+              <div style="font-size: 36px; margin-bottom: 12px;">📭</div>
+              <h3 style="color: var(--slate-800); margin-bottom: 6px;">No Faculty Assignments Found</h3>
+              <p style="color: var(--slate-500); font-size: 14px; margin: 0;">No class/subject teacher assignments exist for <strong>${sessionLabel}</strong>. Assign faculty in the Admin Panel, or switch to a previous closed session (e.g. <strong>2025-2026</strong>).</p>
+            </div>
+          `;
+          return;
+        }
 
-                    return Promise.all(
-                        subjects.map(subject => {
-                            const teacherName = teacherData[subject];
+        const promises = [];
 
-                            if (!teacherName) return Promise.resolve(); // Skip if no teacher assigned
+        classKeys.forEach(classKey => {
+          if (selectedClass && String(classKey) !== String(selectedClass)) return;
 
-                            return database.ref(`students/${classKey}/${sectionKey}/${examType}`).once("value")
-                                .then(snapshot => {
-                                    const marksData = snapshot.val();
-                                    if (!marksData) return null;
+          const sectionKeys = Object.keys(teacherDataSource[classKey] || {});
+          sectionKeys.forEach(sectionKey => {
+            const teacherData = teacherDataSource[classKey][sectionKey] || {};
+            const subjects = getSubjects(classKey, sectionKey);
 
-                                    let totalStudents = marksData.length || 0;
-                                    let presentStudents = 0;
-                                    let absentStudents = 0;
-                                    let passes = 0;
-                                    let fails = 0;
-                                    let totalMarks = 0;
+            subjects.forEach(subject => {
+              const teacherName = teacherData[subject];
+              if (!teacherName) return;
 
-                                    marksData.forEach(student => {
-                                        const subjectMarks = student.marks[subjects.indexOf(subject)] || 0;
-                                        const isAbsent = student.absent[subjects.indexOf(subject)] || false;
+              const p = DJHSS.getExamMarks(currentAcademicYearId, classKey, sectionKey, examType)
+                .then(marksData => {
+                  if (!marksData || marksData.length === 0) return;
 
-                                        if (isAbsent) {
-                                            absentStudents++;
-                                        } else {
-                                            presentStudents++;
-                                            if (subjectMarks < 35) {
-                                                fails++;
-                                            } else {
-                                                passes++;
-                                            }
-                                            totalMarks += subjectMarks;
-                                        }
-                                    });
+                  let totalStudents = marksData.length || 0;
+                  const classSectionKey = `${classKey}-${sectionKey}`;
+                  if (!sectionStudentCounts[classKey]) sectionStudentCounts[classKey] = {};
+                  if (!sectionStudentCounts[classKey][classSectionKey] || totalStudents > sectionStudentCounts[classKey][classSectionKey]) {
+                    sectionStudentCounts[classKey][classSectionKey] = totalStudents;
+                  }
 
-                                    let averageMarks = totalStudents > 0 ? (totalMarks / totalStudents).toFixed(2) : "0.00";
-
-                                    if (!consolidatedData[subject]) {
-                                        consolidatedData[subject] = {};
-                                    }
-
-                                    if (!consolidatedData[subject][teacherName]) {
-                                        consolidatedData[subject][teacherName] = {};
-                                    }
-
-                                    if (!consolidatedData[subject][teacherName][classKey]) {
-                                        consolidatedData[subject][teacherName][classKey] = {
-                                            sections: [],
-                                            totalStudents: 0,
-                                            totalPresent: 0,
-                                            totalAbsent: 0,
-                                            totalPass: 0,
-                                            totalFail: 0,
-                                            totalMarks: 0
-                                        };
-                                    }
-
-                                    consolidatedData[subject][teacherName][classKey].sections.push(sectionKey);
-                                    consolidatedData[subject][teacherName][classKey].totalStudents += totalStudents;
-                                    consolidatedData[subject][teacherName][classKey].totalPresent += presentStudents;
-                                    consolidatedData[subject][teacherName][classKey].totalAbsent += absentStudents;
-                                    consolidatedData[subject][teacherName][classKey].totalPass += passes;
-                                    consolidatedData[subject][teacherName][classKey].totalFail += fails;
-                                    consolidatedData[subject][teacherName][classKey].totalMarks += parseFloat(averageMarks) * totalStudents;
-                                });
-                        })
-                    );
-                })
-            );
-        })
-    )
-    .then(() => {
-        let consolidateTableHTML = `
-            <h3>Consolidated Report</h3>
-            <table border="1">
-                <thead>
-                    <tr>
-                        <th>S.No</th>
-                      
-                        <th>Teacher Name</th>
-                          <th>Subject</th>
-                        <th>Standard</th>
-                        <th>Sections</th>
-                        <th>Total Students</th>
-                        <th>Total Present</th>
-                        <th>Total Absent</th>
-                        <th>Total Passes</th>
-                        <th>Total Fails</th>
-                        <th>Overall Pass Percentage</th>
-                        <th>Average Marks</th>
-                    </tr>
-                </thead>
-                <tbody>
-        `;
-
-        let serialNo = 1;
-
-        // Sort by subject order
-        generalSubjectOrder.forEach(subject => {
-            if (consolidatedData[subject]) {
-                Object.keys(consolidatedData[subject]).forEach(teacherName => {
-                    Object.keys(consolidatedData[subject][teacherName]).forEach(classKey => {
-                        const subjectSummary = consolidatedData[subject][teacherName][classKey];
-                        const overallPassPercentage = subjectSummary.totalPresent > 0 ? ((subjectSummary.totalPass / subjectSummary.totalPresent) * 100).toFixed(2) : "0.00";
-                        const averageMarks = subjectSummary.totalStudents > 0 ? (subjectSummary.totalMarks / subjectSummary.totalStudents).toFixed(2) : "0.00";
-
-                        consolidateTableHTML += `
-                            <tr>
-                                <td>${serialNo++}</td>
-                             
-                                <td>${teacherName}</td>
-                                   <td>${subject}</td>
-                                <td>${classKey}</td>
-                                <td>${[...new Set(subjectSummary.sections)].join(", ")}</td>
-                                <td>${subjectSummary.totalStudents}</td>
-                                <td>${subjectSummary.totalPresent}</td>
-                                <td>${subjectSummary.totalAbsent}</td>
-                                <td>${subjectSummary.totalPass}</td>
-                                <td>${subjectSummary.totalFail}</td>
-                                <td>${overallPassPercentage}%</td>
-                                <td>${averageMarks}</td>
-                            </tr>
-                        `;
+                  // Compute true student-level all-subject pass/fail ONCE per section
+                  if (!sectionOverallStats[classKey]) sectionOverallStats[classKey] = {};
+                  if (!sectionOverallStats[classKey][classSectionKey]) {
+                    let sPresent = 0, sAllAbsent = 0, sPassedAll = 0, sFailedAny = 0;
+                    marksData.forEach(student => {
+                      const mArr = (student && Array.isArray(student.marks)) ? student.marks : [];
+                      const aArr = (student && Array.isArray(student.absent)) ? student.absent : [];
+                      let presentAny = false;
+                      let passedAllSubjects = true;
+                      for (let i = 0; i < subjects.length; i++) {
+                        const rawM = mArr[i] !== undefined ? mArr[i] : 0;
+                        const abs = Boolean(aArr[i]) || rawM === "absent";
+                        if (abs) {
+                          passedAllSubjects = false;
+                        } else {
+                          presentAny = true;
+                          const numM = typeof rawM === 'number' ? rawM : parseFloat(rawM);
+                          const validM = isNaN(numM) ? 0 : numM;
+                          if (validM < 35) passedAllSubjects = false;
+                        }
+                      }
+                      if (!presentAny && subjects.length > 0) {
+                        sAllAbsent++;
+                      } else {
+                        sPresent++;
+                        if (passedAllSubjects) sPassedAll++;
+                        else sFailedAny++;
+                      }
                     });
+                    sectionOverallStats[classKey][classSectionKey] = {
+                      total: totalStudents,
+                      present: sPresent,
+                      absent: sAllAbsent,
+                      passedAll: sPassedAll,
+                      failedAny: sFailedAny
+                    };
+                  }
+                  let presentStudents = 0;
+                  let absentStudents = 0;
+                  let passes = 0;
+                  let fails = 0;
+                  let totalMarks = 0;
+
+                  const subjectIdx = subjects.indexOf(subject);
+                  marksData.forEach(student => {
+                    const rawMark = (student && student.marks && student.marks[subjectIdx] !== undefined) ? student.marks[subjectIdx] : 0;
+                    const isAbsent = (student && student.absent && student.absent[subjectIdx]) || rawMark === "absent";
+
+                    if (isAbsent) {
+                      absentStudents++;
+                    } else {
+                      const numericMark = typeof rawMark === 'number' ? rawMark : parseFloat(rawMark);
+                      const validMark = isNaN(numericMark) ? 0 : numericMark;
+                      presentStudents++;
+                      totalMarks += validMark;
+                      if (validMark >= 35) passes++;
+                      else fails++;
+                    }
+                  });
+
+                  // 1. Consolidated faculty-wise aggregate
+                  if (!consolidatedData[teacherName]) {
+                    consolidatedData[teacherName] = {
+                      totalStudents: 0,
+                      presentStudents: 0,
+                      absentStudents: 0,
+                      passes: 0,
+                      fails: 0,
+                      totalMarks: 0,
+                      subjects: [],
+                      classes: []
+                    };
+                  }
+
+                  consolidatedData[teacherName].totalStudents += totalStudents;
+                  consolidatedData[teacherName].presentStudents += presentStudents;
+                  consolidatedData[teacherName].absentStudents += absentStudents;
+                  consolidatedData[teacherName].passes += passes;
+                  consolidatedData[teacherName].fails += fails;
+                  consolidatedData[teacherName].totalMarks += totalMarks;
+
+                  if (!consolidatedData[teacherName].subjects.includes(subject)) {
+                    consolidatedData[teacherName].subjects.push(subject);
+                  }
+
+                  const classSection = `${classKey}-${sectionKey}`;
+                  if (!consolidatedData[teacherName].classes.includes(classSection)) {
+                    consolidatedData[teacherName].classes.push(classSection);
+                  }
+
+                  // 2. Class-wise grouped record (6th -> teachers list, 7th -> teachers list, ...)
+                  if (!classWiseData[classKey]) {
+                    classWiseData[classKey] = {};
+                  }
+                  const rowKey = `${teacherName}__${subject}`;
+                  if (!classWiseData[classKey][rowKey]) {
+                    classWiseData[classKey][rowKey] = {
+                      teacherName: teacherName,
+                      subject: subject,
+                      sections: [],
+                      totalStudents: 0,
+                      presentStudents: 0,
+                      absentStudents: 0,
+                      passes: 0,
+                      fails: 0,
+                      totalMarks: 0
+                    };
+                  }
+                  const rec = classWiseData[classKey][rowKey];
+                  if (!rec.sections.includes(sectionKey)) {
+                    rec.sections.push(sectionKey);
+                  }
+                  rec.totalStudents += totalStudents;
+                  rec.presentStudents += presentStudents;
+                  rec.absentStudents += absentStudents;
+                  rec.passes += passes;
+                  rec.fails += fails;
+                  rec.totalMarks += totalMarks;
                 });
-            }
+
+              promises.push(p);
+            });
+          });
         });
 
-        consolidateTableHTML += "</tbody></table>";
-
-        teacherReportContainer.innerHTML = consolidateTableHTML;
-    })
-    .catch(error => {
-        console.error(error);
-        alert("Error fetching data. Please try again.");
-    });
-}
-
-</script>
-  
-</head>
-<body>
-<div class="navbar">
-    <h1>Teacher's Report</h1>
-</div>
-
-<div class="nav-buttons-container">
-    <button onclick="goToReports()">← Back to All Reports</button>
-    <button onclick="goToHome()">🏠 Home</button>
-</div>
-
-<script>
-    function goToReports() {
-        window.location.href = "all report.html";
+        Promise.all(promises).then(() => {
+          if (viewMode === "consolidated") {
+            renderTeacherTable(consolidatedData, examType, generalSubjectOrder, sectionStudentCounts);
+          } else {
+            renderClassWiseReport(classWiseData, examType, generalSubjectOrder, sectionStudentCounts, sectionOverallStats);
+          }
+        }).catch(err => {
+          console.error("Error generating teacher report:", err);
+        });
+      });
     }
-    
-    function goToHome() {
-        window.location.href = "index.html";
+
+    function getOrdinalSuffix(n) {
+      const num = parseInt(n, 10);
+      if (num === 1) return 'st';
+      if (num === 2) return 'nd';
+      if (num === 3) return 'rd';
+      return 'th';
     }
-    </script>
-    
 
-<script>
+    function getUniqueStudentsCount(sectionStudentCounts, cls) {
+      if (cls !== undefined && cls !== null) {
+        const secMap = sectionStudentCounts[cls] || {};
+        return Object.values(secMap).reduce((a, b) => a + b, 0);
+      }
+      let total = 0;
+      Object.values(sectionStudentCounts || {}).forEach(secMap => {
+        total += Object.values(secMap || {}).reduce((a, b) => a + b, 0);
+      });
+      return total;
+    }
 
+    function getAllSubjectStats(sectionOverallStats, cls) {
+      let total = 0, present = 0, absent = 0, passedAll = 0, failedAny = 0;
+      const accumulate = (secMap) => {
+        Object.values(secMap || {}).forEach(s => {
+          total += s.total || 0;
+          present += s.present || 0;
+          absent += s.absent || 0;
+          passedAll += s.passedAll || 0;
+          failedAny += s.failedAny || 0;
+        });
+      };
+      if (cls !== undefined && cls !== null) {
+        accumulate(sectionOverallStats && sectionOverallStats[cls]);
+      } else {
+        Object.values(sectionOverallStats || {}).forEach(accumulate);
+      }
+      const passPct = present ? ((passedAll / present) * 100).toFixed(2) : "0.00";
+      return { total, present, absent, passedAll, failedAny, passPct };
+    }
 
-function toggleMenu() {
-    const menuLinks = document.querySelector('.menu-links');
-    menuLinks.classList.toggle('show');
-}
+    function renderClassWiseReport(classWiseData, examType, generalSubjectOrder, sectionStudentCounts, sectionOverallStats) {
+      const teacherReportContainer = document.getElementById("teacher-report-container");
+      const sessionLabel = yearSelect.options[yearSelect.selectedIndex]?.text.split(' ')[0] || currentAcademicYearId;
+      const classKeys = Object.keys(classWiseData).sort((a, b) => Number(a) - Number(b));
 
-</script>
+      if (classKeys.length === 0) {
+        teacherReportContainer.innerHTML = `
+          <div style="text-align: center; padding: 40px; background: white; border-radius: 16px;">
+            <div style="font-size: 36px; margin-bottom: 12px;">📭</div>
+            <h3 style="color: var(--slate-800);">No Records Found</h3>
+            <p style="color: var(--slate-500); font-size: 14px;">No teacher marks recorded for <strong>${examType}</strong> in session <strong>${sessionLabel}</strong>.</p>
+          </div>
+        `;
+        return;
+      }
 
+      const sectionOrder = ['A', 'A1', 'B', 'C', 'D', 'E', 'F'];
+      const uniqueFacultiesAll = new Set();
+      let grandSubjectTotal = 0, grandPresent = 0, grandAbsent = 0, grandPass = 0, grandFail = 0, grandMarks = 0;
+      let totalClassEntries = 0;
+      const grandUniqueStudents = getUniqueStudentsCount(sectionStudentCounts);
 
-</script>
+      let html = `
+        <div id="printable-audit-wrap">
+          <div class="section-header-title">📚 Class-Wise Faculty Performance Audit (${examType} | Session: ${sessionLabel})</div>
+      `;
 
-<div id="compare" style="visibility: visible;">
-  
-<h1>Teacher's Report Analysis</h1>
+      classKeys.forEach(cls => {
+        const rows = Object.values(classWiseData[cls]).sort((a, b) => {
+          const orderA = generalSubjectOrder.indexOf(a.subject);
+          const orderB = generalSubjectOrder.indexOf(b.subject);
+          if (orderA !== orderB) return (orderA === -1 ? 999 : orderA) - (orderB === -1 ? 999 : orderB);
+          return a.teacherName.localeCompare(b.teacherName);
+        });
 
-<label for="exam-type">Select Exam Type:</label>
-<select id="exam-type">
-    <option value="">Select</option>
-    <option value="1st-Midterm">1st-Midterm</option>
-    <option value="QUATERLY">QUATERLY</option>
-    <option value="2nd Midterm">2nd Midterm</option>
-    <option value="HALFYEARLY">HALFYEARLY</option>
-    <option value="ANNUAL EXAM">ANNUAL EXAM</option>
-</select>
-<label for="class-select">Select Class:</label>
-<select id="class-select">
-    <option value="">Select</option>
-    <option value="6">6th Standard</option>
-    <option value="7">7th Standard</option>
-    <option value="8">8th Standard</option>
-    <option value="9">9th Standard</option>
-    <option value="10">10th Standard</option>
-    <option value="11">11th Standard</option>
-    <option value="12">12th Standard</option>
-</select>
-<div class="button-container">
-    <button onclick="fetchTeacherReport()">View Teacher's Report</button>
-    <button onclick="printReport()">Print Now</button>
-</div>
+        let cTotal = 0, cPresent = 0, cAbsent = 0, cPass = 0, cFail = 0, cMarks = 0;
+        const uniqueFacultiesCls = new Set();
+        rows.forEach(r => {
+          uniqueFacultiesCls.add(r.teacherName);
+          uniqueFacultiesAll.add(r.teacherName);
+          r.sections.sort((a, b) => {
+            const ia = sectionOrder.indexOf(a), ib = sectionOrder.indexOf(b);
+            return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b);
+          });
+          cTotal += r.totalStudents;
+          cPresent += r.presentStudents;
+          cAbsent += r.absentStudents;
+          cPass += r.passes;
+          cFail += r.fails;
+          cMarks += r.totalMarks;
+        });
 
+        const cUniqueStudents = getUniqueStudentsCount(sectionStudentCounts, cls);
+        const cAllSubj = getAllSubjectStats(sectionOverallStats, cls);
+        const cAvg = cPresent ? (cMarks / cPresent).toFixed(2) : "0.00";
 
+        grandSubjectTotal += cTotal;
+        grandPresent += cPresent;
+        grandAbsent += cAbsent;
+        grandPass += cPass;
+        grandFail += cFail;
+        grandMarks += cMarks;
+        totalClassEntries += rows.length;
 
-
-<div id="teacher-report-container"></div>
-<div id="teacher-report-container"></div>
-
-
-<script>
-function printReport() {
-    const originalContents = document.body.innerHTML; // Save original content
-    const printContents = document.getElementById("teacher-report-container").innerHTML; // Get only the report
-
-    document.body.innerHTML = `
-        <style>
-            @page {
-                size: A4 landscape;
-                margin: 10mm;
-            }
-            body {
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-                margin: 0;
-                padding: 0;
-                background-color: white; /* Ensure no background color behind the table */
-                font-family: Arial, sans-serif;
-            }
-            .print-container {
-                width: 100%;
-                display: flex;
-                justify-content: center;
-                padding: 0;
-            }
-            .print-content {
-                width: 100%;
-                max-width: 100%;
-                transform: scale(1); /* Default 100% scale */
-                padding: 0;
-            }
-            table {
-                width: 100%;
-                border-collapse: collapse;
-                table-layout: fixed; /* Ensure table fills the page */
-            }
-            th, td {
-                border: 1px solid black;
-                padding: 8px;
-                text-align: center;
-                word-wrap: break-word;
-                font-size: 12pt; /* Default text size */
-            }
-            /* Scale table down dynamically if needed */
-            @media print {
-                .print-content {
-                    transform: scale(0.9); /* Adjust size to fit on page */
-                }
-                table {
-                    width: 100%;
-                    table-layout: fixed; /* Make sure table expands fully */
-                }
-                th, td {
-                    font-size: 10pt; /* Slightly smaller font size for printing */
-                    padding: 6px;
-                }
-            }
-        </style>
-        <div class="print-container">
-            <div class="print-content">
-                ${printContents}
+        html += `
+          <div class="class-audit-card">
+            <div class="class-audit-header">
+              <h3>🏫 ${cls}${getOrdinalSuffix(cls)} Standard — Handling Faculties</h3>
+              <div class="class-audit-badges">
+                <span class="class-audit-pill">👨‍🎓 ${cUniqueStudents} Students</span>
+                <span class="class-audit-pill">👨‍🏫 ${uniqueFacultiesCls.size} Faculties</span>
+                <span class="class-audit-pill">📊 Avg: ${cAvg}</span>
+                <span class="class-audit-pill" title="Students passed in ALL subjects">✅ Pass: ${cAllSubj.passPct}% (${cAllSubj.passedAll}/${cAllSubj.present})</span>
+              </div>
             </div>
+            <table>
+              <colgroup>
+                <col style="width: 4%;">
+                <col style="width: 21%;">
+                <col style="width: 15%;">
+                <col style="width: 14%;">
+                <col style="width: 6%;">
+                <col style="width: 7%;">
+                <col style="width: 6%;">
+                <col style="width: 6%;">
+                <col style="width: 6%;">
+                <col style="width: 7%;">
+                <col style="width: 8%;">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th class="col-num">#</th>
+                  <th class="col-left">Faculty Name</th>
+                  <th class="col-left">Subject</th>
+                  <th class="col-num">Section(s)</th>
+                  <th class="col-num">Total</th>
+                  <th class="col-num">Present</th>
+                  <th class="col-num">Absent</th>
+                  <th class="col-num">Passed</th>
+                  <th class="col-num">Failed</th>
+                  <th class="col-num">Average</th>
+                  <th class="col-num">Pass %</th>
+                </tr>
+              </thead>
+              <tbody>
+        `;
+
+        rows.forEach((r, idx) => {
+          const passPct = r.presentStudents ? ((r.passes / r.presentStudents) * 100).toFixed(2) : "0.00";
+          const avg = r.presentStudents ? (r.totalMarks / r.presentStudents).toFixed(2) : "0.00";
+          const passColor = parseFloat(passPct) >= 80 ? 'var(--success-600)' : parseFloat(passPct) >= 50 ? 'var(--warning-600)' : 'var(--danger-600)';
+          const secLabels = r.sections.map(s => `${cls}-${s}`).join(", ");
+
+          html += `
+                <tr>
+                  <td class="col-num" style="color: var(--slate-400); font-weight: 600;">${idx + 1}</td>
+                  <td class="col-left" style="font-weight: 700; color: var(--slate-800);">👤 ${r.teacherName}</td>
+                  <td class="col-left" style="font-weight: 600; color: var(--primary-700);">${r.subject}</td>
+                  <td style="font-size: 12px; font-weight: 600; text-align: center;">${secLabels}</td>
+                  <td class="col-num" style="font-weight: 600;">${r.totalStudents}</td>
+                  <td class="col-num">${r.presentStudents}</td>
+                  <td class="col-num">${r.absentStudents}</td>
+                  <td class="col-num" style="font-weight: 700; color: var(--success-600);">${r.passes}</td>
+                  <td class="col-num" style="font-weight: 700; color: var(--danger-600);">${r.fails}</td>
+                  <td class="col-num" style="font-weight: 600;">${avg}</td>
+                  <td class="col-num"><strong style="color: ${passColor}; font-size: 13.5px;">${passPct}%</strong></td>
+                </tr>
+          `;
+        });
+
+        html += `
+              </tbody>
+            </table>
+          </div>
+        `;
+      });
+
+      const gAllSubj = getAllSubjectStats(sectionOverallStats);
+      const gAvg = grandPresent ? (grandMarks / grandPresent).toFixed(2) : "0.00";
+      const gPaperPassPct = grandPresent ? ((grandPass / grandPresent) * 100).toFixed(2) : "0.00";
+
+      html += `
+          <div class="class-audit-card" style="border-color: var(--primary-300); padding: 16px;">
+            <div style="font-size: 14px; font-weight: 800; color: var(--primary-900); margin-bottom: 12px;">
+              🏫 SCHOOL GRAND SUMMARY — ${classKeys.length} Standard(s) (${examType} | ${sessionLabel})
+            </div>
+            <div class="grand-kpi-grid">
+              <div class="grand-kpi-box">
+                <div class="grand-kpi-label">Total Students</div>
+                <div class="grand-kpi-value">${grandUniqueStudents}</div>
+                <div class="grand-kpi-sub">Unique Enrolled Students</div>
+              </div>
+              <div class="grand-kpi-box">
+                <div class="grand-kpi-label">Total Faculties</div>
+                <div class="grand-kpi-value">${uniqueFacultiesAll.size}</div>
+                <div class="grand-kpi-sub">${totalClassEntries} Subject-Faculty Entries</div>
+              </div>
+              <div class="grand-kpi-box">
+                <div class="grand-kpi-label">Overall Subject Avg</div>
+                <div class="grand-kpi-value">${gAvg}</div>
+                <div class="grand-kpi-sub">Across ${grandPresent} Written Papers</div>
+              </div>
+              <div class="grand-kpi-box">
+                <div class="grand-kpi-label">All-Subject Pass %</div>
+                <div class="grand-kpi-value" style="color: var(--success-600);">${gAllSubj.passPct}%</div>
+                <div class="grand-kpi-sub">Pass: ${gAllSubj.passedAll} | Fail: ${gAllSubj.failedAny}${gAllSubj.absent ? ' | Abs: ' + gAllSubj.absent : ''}</div>
+              </div>
+            </div>
+          </div>
         </div>
-    `;
+      `;
+      teacherReportContainer.innerHTML = html;
+    }
 
-    window.print(); // Open print settings
+    function renderTeacherTable(consolidatedData, examType, generalSubjectOrder, sectionStudentCounts) {
+      const teacherReportContainer = document.getElementById("teacher-report-container");
+      const sessionLabel = yearSelect.options[yearSelect.selectedIndex]?.text.split(' ')[0] || currentAcademicYearId;
 
-    document.body.innerHTML = originalContents; // Restore original content after printing
-}
+      const sortedTeachers = Object.keys(consolidatedData).sort((a, b) => {
+        const subA = consolidatedData[a].subjects[0] || "";
+        const subB = consolidatedData[b].subjects[0] || "";
+        const orderA = generalSubjectOrder.indexOf(subA);
+        const orderB = generalSubjectOrder.indexOf(subB);
+        if (orderA !== orderB) return (orderA === -1 ? 999 : orderA) - (orderB === -1 ? 999 : orderB);
+        return a.localeCompare(b);
+      });
 
+      if (sortedTeachers.length === 0) {
+        teacherReportContainer.innerHTML = `
+          <div style="text-align: center; padding: 40px; background: white; border-radius: 16px;">
+            <div style="font-size: 36px; margin-bottom: 12px;">📭</div>
+            <h3 style="color: var(--slate-800);">No Records Found</h3>
+            <p style="color: var(--slate-500); font-size: 14px;">No teacher marks recorded for <strong>${examType}</strong> in session <strong>${sessionLabel}</strong>.</p>
+          </div>
+        `;
+        return;
+      }
 
+      const grandUniqueStudents = getUniqueStudentsCount(sectionStudentCounts);
+      let totalPapersAll = 0, presentAll = 0, absentAll = 0, passesAll = 0, failsAll = 0, marksAll = 0;
 
-</script>
-</div>
+      let html = `
+        <div id="printable-audit-wrap">
+          <div class="section-header-title">📋 Consolidated Faculty-Wise Audit (${examType} | Session: ${sessionLabel})</div>
+          <div class="grand-kpi-grid cols-2">
+            <div class="grand-kpi-box">
+              <div class="grand-kpi-label">Total Students</div>
+              <div class="grand-kpi-value">${grandUniqueStudents}</div>
+              <div class="grand-kpi-sub">Unique Enrolled Students</div>
+            </div>
+            <div class="grand-kpi-box">
+              <div class="grand-kpi-label">Total Faculties</div>
+              <div class="grand-kpi-value">${sortedTeachers.length}</div>
+              <div class="grand-kpi-sub">Unique Handling Faculties</div>
+            </div>
+          </div>
+          <div class="class-audit-card">
+          <table id="printable-table">
+            <colgroup>
+              <col style="width: 4%;">
+              <col style="width: 20%;">
+              <col style="width: 16%;">
+              <col style="width: 15%;">
+              <col style="width: 6%;">
+              <col style="width: 7%;">
+              <col style="width: 6%;">
+              <col style="width: 6%;">
+              <col style="width: 6%;">
+              <col style="width: 7%;">
+              <col style="width: 7%;">
+            </colgroup>
+            <thead>
+              <tr>
+                <th class="col-num">#</th>
+                <th class="col-left">Teacher Name</th>
+                <th class="col-left">Subject(s)</th>
+                <th class="col-left">Class-Section</th>
+                <th class="col-num">Papers</th>
+                <th class="col-num">Present</th>
+                <th class="col-num">Absent</th>
+                <th class="col-num">Passed</th>
+                <th class="col-num">Failed</th>
+                <th class="col-num">Average</th>
+                <th class="col-num">Pass %</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
 
-  <footer>&copy; 2025 YOUNG TECHNOLOGY | All rights reserved</footer>
+      sortedTeachers.forEach((teacherName, index) => {
+        const t = consolidatedData[teacherName];
+        const passPercentage = t.presentStudents ? ((t.passes / t.presentStudents) * 100).toFixed(2) : "0.00";
+        const averageMarks = t.presentStudents ? (t.totalMarks / t.presentStudents).toFixed(2) : "0.00";
+        const passColor = parseFloat(passPercentage) >= 80 ? 'var(--success-600)' : parseFloat(passPercentage) >= 50 ? 'var(--warning-600)' : 'var(--danger-600)';
+
+        totalPapersAll += t.totalStudents;
+        presentAll += t.presentStudents;
+        absentAll += t.absentStudents;
+        passesAll += t.passes;
+        failsAll += t.fails;
+        marksAll += t.totalMarks;
+
+        html += `
+              <tr>
+                <td class="col-num" style="color: var(--slate-400); font-weight: 600;">${index + 1}</td>
+                <td class="col-left" style="font-weight: 700; color: var(--slate-800);">👤 ${teacherName}</td>
+                <td class="col-left" style="font-weight: 600; color: var(--primary-700);">${t.subjects.join(", ")}</td>
+                <td class="col-left" style="font-size: 12px;">${t.classes.join(", ")}</td>
+                <td class="col-num" style="font-weight: 600;">${t.totalStudents}</td>
+                <td class="col-num">${t.presentStudents}</td>
+                <td class="col-num">${t.absentStudents}</td>
+                <td class="col-num" style="font-weight: 700; color: var(--success-600);">${t.passes}</td>
+                <td class="col-num" style="font-weight: 700; color: var(--danger-600);">${t.fails}</td>
+                <td class="col-num" style="font-weight: 600;">${averageMarks}</td>
+                <td class="col-num"><strong style="color: ${passColor}; font-size: 13.5px;">${passPercentage}%</strong></td>
+              </tr>
+        `;
+      });
+
+      const overallPass = presentAll ? ((passesAll / presentAll) * 100).toFixed(2) : "0.00";
+      const overallAvg = presentAll ? (marksAll / presentAll).toFixed(2) : "0.00";
+
+      html += `
+              <tr style="background: var(--slate-100); font-weight: 800; border-top: 2px solid var(--slate-300);">
+                <td colspan="4" style="color: var(--primary-800); text-align: right;">PAPER TOTALS (${grandUniqueStudents} Students | ${sortedTeachers.length} Faculties):</td>
+                <td class="col-num">${totalPapersAll}</td>
+                <td class="col-num">${presentAll}</td>
+                <td class="col-num">${absentAll}</td>
+                <td class="col-num" style="color: var(--success-600);">${passesAll}</td>
+                <td class="col-num" style="color: var(--danger-600);">${failsAll}</td>
+                <td class="col-num">${overallAvg}</td>
+                <td class="col-num" style="color: var(--primary-700); font-size: 14px;">${overallPass}%</td>
+              </tr>
+            </tbody>
+          </table>
+          </div>
+        </div>
+      `;
+
+      teacherReportContainer.innerHTML = html;
+    }
+
+    // Clean A4 Landscape Print Popup via shared DJHSS helper
+    function printReport() {
+      const printable = document.getElementById("printable-audit-wrap") || document.getElementById("printable-table");
+      if (!printable) {
+        alert("Please generate a report first.");
+        return;
+      }
+      const examType = document.getElementById("exam-type").value;
+      const sessionLabel = yearSelect.options[yearSelect.selectedIndex]?.text.split(' ')[0] || currentAcademicYearId;
+      DJHSS.printHtmlReport(
+        'Teacher Performance Report - DJHSS',
+        'FACULTY ACADEMIC AUDIT & SUBJECT PASS ANALYSIS — ' + examType.toUpperCase() + ' (' + sessionLabel + ')',
+        printable.outerHTML,
+        'landscape'
+      );
+    }
+  </script>
 
 </body>
 </html>

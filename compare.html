@@ -1,239 +1,207 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Mark Compare</title>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exam Mark Comparison | DJHSS</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+
+  <!-- Core Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.13/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/7.3.0/docx.min.js"></script>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+
+  <!-- Fonts & Styles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <!-- Include jsPDF and AutoTable -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.13/jspdf.plugin.autotable.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.11/jspdf.plugin.autotable.min.js"></script>
+  <link rel="stylesheet" href="index.css?v=20261231m">
 
+  <script src="teachersname.js"></script>
+  <script src="studentsname.js"></script>
+  <script src="core-db.js?v=20261231m"></script>
 
-
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
-
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/docx/7.3.0/docx.min.js"></script>
-
-    <link rel="icon" href="favicon.ico" type="image/x-icon">
-    <link rel="icon" sizes="16x16" href="favicon-16x16.png">
-    <link rel="icon" sizes="32x32" href="favicon-32x32.png">
-    <link rel="icon" sizes="192x192" href="android-chrome-192x192.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="stylesheet" href="index.css">
-<link rel="stylesheet" href="nav.css">
-
-
-
-
-<script>
-
-      
-  // Your web app's Firebase configuration
- const firebaseConfig = {
-  apiKey: "AIzaSyCeQ5M9dqhud_0WSD7P_Lry_jRTMY7ACws",
-  authDomain: "webpage-f7c87.firebaseapp.com",
-  databaseURL: "https://webpage-f7c87-default-rtdb.firebaseio.com",
-  projectId: "webpage-f7c87",
-  storageBucket: "webpage-f7c87.firebasestorage.app",
-  messagingSenderId: "270449608332",
-  appId: "1:270449608332:web:9da8a5339080801025dda9",
-  measurementId: "G-7N6TQNJN5H"
-};
-  // Initialize Firebase
-  firebase.initializeApp(firebaseConfig);
-  const database = firebase.database();
-      </script>
-
-
-
-
-
-
-  </head>
-
-
-  <body> 
-
-   <!-- Navbar -->
-
-<div class="navbar">
- 
-    <h1> Mark Comparison</h1>
-</div>
-<div class="nav-buttons-container">
-    <button onclick="goToReports()">← Back to All Reports</button>
-    <button onclick="goToHome()">🏠 Home</button>
-</div>
-
-<script>
-    function goToReports() {
-        window.location.href = "all report.html";
+  <style>
+    .compare-card {
+      background: white;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 26px 30px;
+      margin: 20px auto 28px auto;
+      max-width: 1200px;
+      box-shadow: var(--shadow-sm);
     }
-    
-    function goToHome() {
-        window.location.href = "index.html";
+
+    .compare-vs-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
     }
-    </script>
-    
 
-<script>
-
-
-function toggleMenu() {
-    const menuLinks = document.querySelector('.menu-links');
-    menuLinks.classList.toggle('show');
-}
-
-</script>
-<style>
-    .nav-buttons-container {
-        margin: 20px;
-        display: flex;
-        gap: 15px;
-        justify-content: center;
-    }
-    
-    .nav-buttons-container button {
-        background: linear-gradient(135deg, #2563eb, #1d4ed8);
-        color: white;
-        padding: 12px 24px;
-        border: none;
-        border-radius: 10px;
-        font-weight: 600;
-        font-size: 16px;
-        cursor: pointer;
-        box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
-        transition: all 0.3s ease;
-    }
-    
-    .nav-buttons-container button:hover {
-        background: linear-gradient(135deg, #1d4ed8, #1e40af);
-        transform: translateY(-2px);
-        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
+    .vs-badge {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: white;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.3);
+      user-select: none;
     }
 
     .grade-criteria {
-        width: 320px;
-        max-width: 90%;
-        margin: 30px auto;
-        background-color: #ffffff;
-        border-radius: 16px;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-        border: 1px solid rgba(0,0,0,0.02);
-        padding: 25px;
-        user-select: none;
-        animation: fadeIn 1s ease forwards;
+      max-width: 440px;
+      margin: 24px auto;
+      background: white;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--slate-200);
+      padding: 20px;
+      box-shadow: var(--shadow-xs);
     }
 
     .grade-criteria h3 {
-        text-align: center;
-        margin-bottom: 20px;
-        color: #1e293b;
-        font-weight: 700;
-        font-size: 1.5em;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--slate-800);
+      margin-bottom: 12px;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
 
     .grade-criteria table {
-        width: 100%;
-        border-collapse: collapse;
-        text-align: center;
-        font-size: 15px;
+      width: 100%;
+      margin: 0;
+      box-shadow: none;
+      border: none;
     }
 
-    .grade-criteria th,
-    .grade-criteria td {
-        padding: 12px 10px;
-        border-bottom: 1px solid #e2e8f0;
-        font-weight: 600;
-        color: #334155;
+    .section-header-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--slate-900);
+      margin: 36px 0 16px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
+  </style>
+</head>
 
-    .grade-criteria thead th {
-        background: linear-gradient(135deg, #0b1a2d, #1a365d);
-        color: white;
-        border-radius: 8px 8px 0 0;
-        user-select: none;
-    }
+<body>
 
-    .grade-criteria tbody tr:nth-child(even) {
-        background-color: #f8fafc;
-    }
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand-wrapper">
+        <div class="brand-emblem">📈</div>
+        <div class="brand-info">
+          <h1>DJHSS - GOBI</h1>
+          <div class="sub-title">Examination Mark Comparison Suite</div>
+        </div>
+      </a>
 
-    .grade-criteria tbody tr.gradeA {
-        background-color: #dcfce3;
-        color: #15803d;
-        font-weight: 700;
-    }
-
-    .grade-criteria tbody tr.gradeB {
-        background-color: #e0f2fe;
-        color: #0369a1;
-        font-weight: 700;
-    }
-
-    .grade-criteria tbody tr.gradeC {
-        background-color: #ffedd5;
-        color: #c2410c;
-        font-weight: 700;
-    }
-
-    .grade-criteria tbody tr.gradeD {
-        background-color: #fee2e2;
-        color: #b91c1c;
-        font-weight: 700;
-    }
-
-    /* Fade-in animation reused */
-    @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(15px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-</style>
-
-
-
-<!-- The hidden compare marks section -->
-<div id="compare" style="visibility: visible;">
-    <h3>COMPARE MARKS</h3>
-    <div class="compare-row">
-        <label for="exam-type-1">SELECT TYPE-1:</label>
-        <select id="exam-type-1">
-            <option>Select</option>
-            <option value="1st-Midterm">1st-Midterm</option>
-            <option value="QUATERLY">QUATERLY</option>
-            <option value="2nd Midterm">2nd Midterm</option>
-            <option value="HALFYEARLY">HALFYEARLY</option>
-            <option value="REVISION-1">REVISION-1</option>
-            <option value="REVISION-2">REVISION-2</option>
-            <option value="REVISION-3">REVISION-3</option>
-            <option value="ANNUAL EXAM">ANNUAL EXAM</option>
-        </select>
-
-        <label for="exam-type-2">SELECT TYPE-2:</label>
-        <select id="exam-type-2">
-            <option>Select</option>
-            <option value="1st-Midterm">1st-Midterm</option>
-            <option value="QUATERLY">QUATERLY</option>
-            <option value="2nd Midterm">2nd Midterm</option>
-            <option value="HALFYEARLY">HALFYEARLY</option>
-            <option value="REVISION-1">REVISION-1</option>
-            <option value="REVISION-2">REVISION-2</option>
-            <option value="REVISION-3">REVISION-3</option>
-            <option value="ANNUAL EXAM">ANNUAL EXAM</option>
-        </select>
+      <div class="navbar-badge" id="user-role-badge">
+        <span class="status-dot"></span>
+        <span id="role-display-text">Comparison Active</span>
+      </div>
     </div>
-    <div class="compare-row">
-        <label for="compare-class">Class:</label>
-        <select id="compare-class">
+  </header>
+
+  <!-- Secondary Navigation Bar -->
+  <nav class="menu-bar">
+    <div class="menu-inner">
+      <button class="menu-toggle" onclick="toggleMenu()">☰ Menu</button>
+      <div class="menu-links">
+        <a href="index.html">🏠 Home</a>
+        <a href="all report.html" class="active">📊 All Reports</a>
+        <a href="exampage.html">📝 School Mark Entry</a>
+        <a href="viewreport.html">📄 View Report</a>
+        <a href="admin.html" id="menu-admin-tab" style="display: none;">⚙️ Admin Panel</a>
+        <a href="helpdesk.html">💬 Help Desk</a>
+        <a href="javascript:void(0)" onclick="DJHSS.logout()" class="signout">Sign Out ⎋</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Breadcrumb Actions -->
+  <div class="nav-buttons-container">
+    <button onclick="goToReports()" class="btn-nav-action">← Back to All Reports</button>
+    <button onclick="goToHome()" class="btn-nav-action">🏠 Home Dashboard</button>
+    <button onclick="printCompareReport()" class="btn-nav-action" style="margin-left: auto;">🖨️ Print Comparison</button>
+  </div>
+
+  <main class="app-container">
+
+    <!-- Page Hero Banner -->
+    <div class="page-hero" style="border-radius: 20px; margin-bottom: 24px;">
+      <div class="page-hero-inner">
+        <div class="page-title-group">
+          <h2>📈 Examination Mark Comparison Suite</h2>
+          <p>Side-by-side student mark progress, positive/negative growth delta, and grade band distributions.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Comparison Control Card -->
+    <div class="compare-card">
+
+      <div class="compare-vs-row">
+        <!-- Academic Year -->
+        <div class="form-group">
+          <label for="academic-year-select">Academic Year:</label>
+          <select id="academic-year-select">
+            <option value="">Loading Sessions...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="exam-type-1">Exam 1 (Base):</label>
+          <select id="exam-type-1">
+            <option value="">Select Exam 1</option>
+            <option value="1st-Midterm">1st-Midterm</option>
+            <option value="QUATERLY">QUATERLY</option>
+            <option value="2nd Midterm">2nd Midterm</option>
+            <option value="HALFYEARLY">HALFYEARLY</option>
+            <option value="REVISION-1">REVISION-1</option>
+            <option value="REVISION-2">REVISION-2</option>
+            <option value="REVISION-3">REVISION-3</option>
+            <option value="ANNUAL EXAM">ANNUAL EXAM</option>
+          </select>
+        </div>
+
+        <div class="vs-badge">VS</div>
+
+        <div class="form-group">
+          <label for="exam-type-2">Exam 2 (Compare):</label>
+          <select id="exam-type-2">
+            <option value="">Select Exam 2</option>
+            <option value="1st-Midterm">1st-Midterm</option>
+            <option value="QUATERLY">QUATERLY</option>
+            <option value="2nd Midterm">2nd Midterm</option>
+            <option value="HALFYEARLY">HALFYEARLY</option>
+            <option value="REVISION-1">REVISION-1</option>
+            <option value="REVISION-2">REVISION-2</option>
+            <option value="REVISION-3">REVISION-3</option>
+            <option value="ANNUAL EXAM">ANNUAL EXAM</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="compare-vs-row">
+        <div class="form-group">
+          <label for="compare-class">Standard:</label>
+          <select id="compare-class">
             <option value="">Select Class</option>
             <option value="6">6th Standard</option>
             <option value="7">7th Standard</option>
@@ -242,369 +210,424 @@ function toggleMenu() {
             <option value="10">10th Standard</option>
             <option value="11">11th Standard</option>
             <option value="12">12th Standard</option>
-        </select>
+          </select>
+        </div>
 
-        <label for="compare-section">Section:</label>
-        <select id="compare-section">
+        <div class="form-group">
+          <label for="compare-section">Section:</label>
+          <select id="compare-section" style="display: none;">
             <option value="">Select Section</option>
-            <option value="A">A</option>
-            <option value="A1">A1</option>
-            <option value="B">B</option>
-            <option value="C">C</option>
-            <option value="D">D</option>
-            <option value="E">E</option>
-            <option value="F">F</option>
-        </select>
+            <option value="A">Section A</option>
+            <option value="A1">Section A1</option>
+            <option value="B">Section B</option>
+            <option value="C">Section C</option>
+            <option value="D">Section D</option>
+            <option value="E">Section E</option>
+            <option value="F">Section F</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="align-self: flex-end; display: flex; flex-direction: row; gap: 10px;">
+          <button id="compare-button">
+            <span>⚡ Compare Examinations</span>
+          </button>
+          <button type="button" onclick="printCompareReport()" class="btn-secondary">
+            <span>🖨️ Print Report</span>
+          </button>
+        </div>
+      </div>
     </div>
-    <br>
-    <button id="compare-button">Compare Exams</button>
-</div>
 
-<div id="comparison-container" style="visibility: hidden;"></div>
+    <!-- Output Container -->
+    <div id="comparison-container" class="table-responsive-wrapper" style="visibility: hidden;"></div>
 
-<script src="teachersname.js">
+  </main>
 
+  <footer>&copy; 2025–2026 YOUNG TECHNOLOGY | Diamond Jubilee Higher Secondary School Portal</footer>
 
-// Teacher names data remains unchanged
-     </script>
-
-  <script src="studentsname.js"></script>
   <script>
+    let currentUser = null;
+    let currentAcademicYearId = 'AY_2025_2026';
+    let teacherPermissions = { subjectAssignments: [], classTeacherOf: [] };
+
+    const classSelect = document.getElementById("compare-class");
+    const sectionSelect = document.getElementById("compare-section");
+    const yearSelect = document.getElementById("academic-year-select");
+
+    function printCompareReport() {
+      const container = document.getElementById("comparison-container");
+      if (!container || !container.innerHTML.trim()) {
+        alert("Please generate a comparison report first before printing.");
+        return;
+      }
+      const cls = classSelect.value;
+      const sec = sectionSelect.value;
+      const ex1 = document.getElementById("exam-type-1").value;
+      const ex2 = document.getElementById("exam-type-2").value;
+      const sessionLabel = yearSelect.options[yearSelect.selectedIndex]?.text.split(' ')[0] || currentAcademicYearId;
+      DJHSS.printHtmlReport(
+        'Exam Comparison Report - DJHSS',
+        'EXAM MARK COMPARISON — STD ' + cls + '-' + sec + ' | ' + String(ex1).toUpperCase() + ' VS ' + String(ex2).toUpperCase() + ' (' + sessionLabel + ')',
+        container.innerHTML,
+        'landscape'
+      );
+    }
+
+    function goToReports() { window.location.href = "all report.html"; }
+    function goToHome() { window.location.href = "index.html"; }
+    function toggleMenu() {
+      const menuLinks = document.querySelector('.menu-links');
+      if (menuLinks) menuLinks.classList.toggle('show');
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      DJHSS.init().then(() => {
+        currentUser = DJHSS.getCurrentUser();
+        if (!DJHSS.isAdmin()) {
+          alert("Administrator privileges required to access Exam Comparison. Teachers can view their own Class & Subject Reports from the Dashboard.");
+          window.location.href = "index.html";
+          return;
+        }
+        if (currentUser) {
+          const roleText = document.getElementById("role-display-text");
+          const adminTab = document.getElementById("menu-admin-tab");
+          if (DJHSS.isAdmin()) {
+            roleText.textContent = `${currentUser.displayName} (Admin)`;
+            if (adminTab) adminTab.style.display = 'inline-flex';
+          } else {
+            roleText.textContent = `${currentUser.displayName} (Faculty)`;
+            if (adminTab) adminTab.style.display = 'none';
+          }
+        }
+
+        loadAcademicYears();
+      });
+    });
+
+    function loadAcademicYears() {
+      return DJHSS.getAcademicYears().then(years => {
+        yearSelect.innerHTML = '';
+        years.forEach(y => {
+          const opt = document.createElement("option");
+          opt.value = y.id;
+          opt.textContent = `${y.year} (${y.status})`;
+          if (y.status === 'Active' || y.isCurrent) {
+            opt.selected = true;
+            currentAcademicYearId = y.id;
+          }
+          yearSelect.appendChild(opt);
+        });
+
+        return loadPermissions();
+      });
+    }
+
+    yearSelect.addEventListener("change", (e) => {
+      currentAcademicYearId = e.target.value;
+      loadPermissions();
+    });
+
+    function loadPermissions() {
+      if (DJHSS.isAdmin()) {
+        populateAllClasses();
+        return Promise.resolve();
+      }
+
+      const teacherName = currentUser ? currentUser.displayName : '';
+      return DJHSS.getTeacherPermittedAssignments(currentAcademicYearId, teacherName).then(perms => {
+        teacherPermissions = perms;
+        populateTeacherClasses();
+      });
+    }
+
+    function populateAllClasses() {
+      classSelect.innerHTML = '<option value="">Select Class</option>';
+      for (let c = 6; c <= 12; c++) {
+        classSelect.innerHTML += `<option value="${c}">${c}th Standard</option>`;
+      }
+    }
+
+    function populateTeacherClasses() {
+      const permittedClasses = new Set();
+      (teacherPermissions.subjectAssignments || []).forEach(a => permittedClasses.add(a.classNum));
+      (teacherPermissions.classTeacherOf || []).forEach(ct => permittedClasses.add(ct.classNum));
+
+      classSelect.innerHTML = '<option value="">Select Class</option>';
+      if (permittedClasses.size === 0) {
+        classSelect.innerHTML = '<option value="">No Classes Assigned</option>';
+        sectionSelect.style.display = 'none';
+        return;
+      }
+
+      Array.from(permittedClasses).sort((a, b) => a - b).forEach(c => {
+        classSelect.innerHTML += `<option value="${c}">${c}th Standard</option>`;
+      });
+    }
+
+    classSelect.addEventListener("change", (e) => {
+      const selectedClass = parseInt(e.target.value);
+      if (selectedClass) {
+        populateSectionsForClass(selectedClass);
+        sectionSelect.style.display = "inline-block";
+      } else {
+        sectionSelect.style.display = "none";
+        sectionSelect.value = "";
+      }
+    });
+
+    function populateSectionsForClass(selectedClass) {
+      sectionSelect.innerHTML = '<option value="">Select Section</option>';
+
+      if (DJHSS.isAdmin()) {
+        ['A', 'A1', 'B', 'C', 'D', 'E', 'F'].forEach(sec => {
+          sectionSelect.innerHTML += `<option value="${sec}">Section ${sec}</option>`;
+        });
+      } else {
+        const permittedSections = new Set();
+        (teacherPermissions.subjectAssignments || []).forEach(a => {
+          if (a.classNum === selectedClass) permittedSections.add(a.section);
+        });
+        (teacherPermissions.classTeacherOf || []).forEach(ct => {
+          if (ct.classNum === selectedClass) permittedSections.add(ct.section);
+        });
+
+        Array.from(permittedSections).sort().forEach(sec => {
+          sectionSelect.innerHTML += `<option value="${sec}">Section ${sec}</option>`;
+        });
+      }
+    }
 
     document.getElementById("compare-button").addEventListener("click", () => {
-    const examType1 = document.getElementById("exam-type-1").value; // Get selected Exam Type 1
-    const examType2 = document.getElementById("exam-type-2").value; // Get selected Exam Type 2
-    const selectedClass = parseInt(document.getElementById("compare-class").value); // Get selected Class
-    const selectedSection = document.getElementById("compare-section").value; // Get selected Section
-    const teacher = teacherNames[selectedClass][selectedSection];
-    
-    // Ensure all fields are selected
-    if (!examType1 || !examType2 || !selectedClass || !selectedSection) {
-        alert("Please select all fields to compare exams.");
+      const examType1 = document.getElementById("exam-type-1").value;
+      const examType2 = document.getElementById("exam-type-2").value;
+      const selectedClass = parseInt(document.getElementById("compare-class").value);
+      const selectedSection = document.getElementById("compare-section").value;
+
+      if (!examType1 || !examType2 || !selectedClass || !selectedSection) {
+        alert("Please select Exam 1, Exam 2, Class, and Section.");
         return;
-    }
+      }
 
-    // Show the comparison container when the compare button is clicked
-    const comparisonContainer = document.getElementById("comparison-container");
-    comparisonContainer.style.visibility = "visible";
-    comparisonContainer.innerHTML = "<h3>Loading Comparison...</h3>"; // Placeholder while loading data
+      const comparisonContainer = document.getElementById("comparison-container");
+      comparisonContainer.style.visibility = "visible";
+      comparisonContainer.innerHTML = `
+        <div style="text-align: center; padding: 40px; background: white; border-radius: 16px;">
+          <div style="font-size: 32px; margin-bottom: 12px;">⏳</div>
+          <h3 style="color: var(--primary-700);">Fetching Exam 1 & Exam 2 Data from Cloud...</h3>
+          <p style="color: var(--slate-500); font-size: 14px;">Comparing marks, grades, and subject averages for session ${currentAcademicYearId}.</p>
+        </div>
+      `;
 
-    const classRef1 = database.ref(`students/${selectedClass}/${selectedSection}/${examType1}`); // Reference for Exam Type 1
-    const classRef2 = database.ref(`students/${selectedClass}/${selectedSection}/${examType2}`); // Reference for Exam Type 2
-
-    // Fetch the data for both exam types
-    Promise.all([classRef1.once('value'), classRef2.once('value')])
-        .then(([snapshot1, snapshot2]) => {
-            const data1 = snapshot1.val(); // Data for examType1
-            const data2 = snapshot2.val(); // Data for examType2
-
-            if (data1 && data2) {
-                // Now generate the comparison table
-                generateComparisoncontainer(data1, data2, examType1, examType2, selectedClass, selectedSection, teacher); // Correct function call
-            } else {
-                console.error("Data not found for the selected exams.");
-                alert("Data not found for the selected exams.");
-                comparisonContainer.innerHTML = "<h3>No data found for the selected exams.</h3>";
-            }
-        })
-        .catch((error) => {
-            console.error("Error fetching data: ", error);
-            comparisonContainer.innerHTML = "<h3>Error fetching data. Please try again.</h3>";
-        });
-});
-
-
-
-
-
-
-function generateComparisoncontainer(data1, data2, examType1, examType2, selectedClass, selectedSection, teacherName) {
-
-
-
-  const schoolName = "DIAMOND JUBILEE HIGHER SECONDARY SCHOOL";
-    const comparisonContainer = document.getElementById("comparison-container");
-
-    // Define the subjects based on the class and section
-    let subjects;
-    if (selectedClass <= 10) {
-        subjects = ["TAMIL", "ENGLISH", "MATHS", "SCIENCE", "SOCIAL SCIENCE"];
-    } else if (selectedClass >= 11) {
-        if (selectedSection === 'A') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "BIOLOGY"];
-        } else if (selectedSection === 'A1') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "COMPUTER SCIENCE"];
-        } else if (selectedSection === 'B') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "BIOLOGY", "CHEMISTRY", "COMPUTER SCIENCE"];
-        } else if (selectedSection === 'C') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "BIOLOGY"];
-        } else if (selectedSection === 'D') {
-            subjects = ["TAMIL", "ENGLISH", "ECONOMICS", "COMMERCE", "ACCOUNTS", "HISTORY"];
-        } else if (selectedSection === 'E') {
-            subjects = ["TAMIL", "ENGLISH", "ECONOMICS", "COMMERCE", "ACCOUNTS", "COMPUTER APPLICATION"];
-        } else if (selectedSection === 'F') {
-            subjects = ["TAMIL", "ENGLISH", "AGRI", "BIOLOGY", "EMPS", "AGRI_PRACTICLE"];
+      Promise.all([
+        DJHSS.getExamMarks(currentAcademicYearId, selectedClass, selectedSection, examType1),
+        DJHSS.getExamMarks(currentAcademicYearId, selectedClass, selectedSection, examType2),
+        DJHSS.getTeacherAssignments(currentAcademicYearId)
+      ]).then(([data1, data2, allAssignments]) => {
+        const classTeacherObj = (allAssignments[selectedClass] && allAssignments[selectedClass][selectedSection]) || (teacherNames[selectedClass] && teacherNames[selectedClass][selectedSection]) || {};
+        if (data1 && data1.length > 0 && data2 && data2.length > 0) {
+          generateComparisonContainer(data1, data2, examType1, examType2, selectedClass, selectedSection, classTeacherObj);
+        } else {
+          comparisonContainer.innerHTML = `
+            <div style="text-align: center; padding: 40px; background: white; border-radius: 16px;">
+              <div style="font-size: 36px; margin-bottom: 12px;">📭</div>
+              <h3 style="color: var(--slate-800);">Data Incomplete</h3>
+              <p style="color: var(--slate-500); font-size: 14px;">Marks were not found for both selected exams (${examType1} and ${examType2}) in session ${yearSelect.options[yearSelect.selectedIndex]?.text || ''}. Please ensure both exams have entries saved.</p>
+            </div>
+          `;
         }
-    }
-
-    // Process data to calculate grade counts and other analysis for each subject
-    const calculateSubjectAnalysis = (data) => {
-        const gradeCounts = subjects.map(() => ({ A: 0, B: 0, C: 0, D: 0 }));
-        const subjectTotals = new Array(subjects.length).fill(0);
-        const subjectFails = new Array(subjects.length).fill(0);
-        const subjectAbsents = new Array(subjects.length).fill(0);
-        const subjectPresents = new Array(subjects.length).fill(0);
-        const totalStudents = data.length;
-
-        data.forEach(student => {
-            const subjectMarks = student.marks || [];
-            subjectMarks.forEach((mark, index) => {
-                if (mark === "absent") {
-                    subjectAbsents[index]++; // Increment absent count for the subject
-                } else if (typeof mark === "number" && !isNaN(mark)) {
-                    subjectTotals[index] += mark;
-                    subjectPresents[index]++;  // Counting the student as present for this subject
-                    if (mark < 35) subjectFails[index]++;
-                    if (mark >= 71) gradeCounts[index].A++;
-                    else if (mark >= 41) gradeCounts[index].B++;
-                    else if (mark >= 26) gradeCounts[index].C++;
-                    else gradeCounts[index].D++;
-                }
-            });
-        });
-
-        // Calculating Passes as Presents - Fails
-        const subjectPasses = subjectPresents.map((present, index) => present - subjectFails[index]);
-
-        const subjectAverages = subjectTotals.map((total, index) =>
-            (total / subjectPresents[index]).toFixed(2)
-        );
-
-        const subjectPassPercentages = subjectPasses.map((passCount, index) => {
-            return subjectPresents[index] > 0 ? ((passCount / subjectPresents[index]) * 100).toFixed(2) : 0;
-        });
-
-        return { gradeCounts, subjectAverages, subjectPassPercentages, subjectFails, subjectAbsents, subjectPresents, subjectPasses, totalStudents };
-    };
-
-    const analysis1 = calculateSubjectAnalysis(data1);
-    const analysis2 = calculateSubjectAnalysis(data2);
-
-    // Handle grade and color based on marks
-    function getGradeAndColor(mark) {
-        if (mark === "Absent") return { grade: "Absent", color: "gray" };
-        if (mark < 25) return { grade: "D", color: "red" };
-        if (mark >= 26 && mark <= 39) return { grade: "C", color: "orange" };
-        if (mark >= 40 && mark <= 59) return { grade: "B", color: "blue" };
-        return { grade: "A", color: "green" };
-    }
-
-    // Generate and display the comparison table
-    let tableHTML = `
-        
-        <table class="comparison-table">
-            <thead>
-                <tr>
-                    <th colspan="12">SCHOOL: ${schoolName}</th>
-                  
-                </tr>
-
-                <tr> <th colspan="12">${examType1} vs ${examType2} Exam Comparison Report </th></tr>
-                <tr>
-                    <th>Class</th><td>${selectedClass}</td>
-                    <th>Section</th><td>${selectedSection}</td>
-                   
-                   
-                </tr>
-                <tr><th colspan="12"></th></tr>
-            </thead>
-            <thead>
-                <tr><th>Student Name</th>${subjects.map(subject => `<th colspan="2">${subject}</th>`).join('')}</tr>
-                <tr><td></td>${subjects.map(() => `<th>${examType1}</th><th>${examType2}</th>`).join('')}</tr>
-            </thead>
-            <tbody>
-    `;
-
-    // Loop through students data to create the rows for comparison of marks
-   // Loop through students data to create the rows for comparison of marks
-data1.forEach(student1 => {
-    const student2 = data2.find(student => student.name === student1.name);
-    if (student2) {
-        tableHTML += `
-            <tr>
-                <td style=" text-align: left;">${student1.name}</td>
-                ${subjects.map((subject, index) => {
-                    const mark1 = student1.marks ? student1.marks[index] || 0 : 0;
-                    const mark2 = student2.marks ? student2.marks[index] || 0 : 0;
-                    
-                    // Get grade and color for both exam types
-                    const { grade: grade1, color: color1 } = getGradeAndColor(mark1);
-                    const { grade: grade2, color: color2 } = getGradeAndColor(mark2);
-                    
-                    // Return the <td> elements with the corresponding color class
-                    return `
-                        <td class="${color1}">${mark1} (${grade1})</td>
-                        <td class="${color2}">${mark2} (${grade2})</td>
-                    `;
-                }).join('')}
-            </tr>
+      }).catch(error => {
+        console.error("Error fetching data: ", error);
+        comparisonContainer.innerHTML = `
+          <div style="text-align: center; padding: 30px; background: #fef2f2; border-radius: 16px; color: #dc2626;">
+            <h3>Error Fetching Comparison Data</h3>
+            <p>${error.message}</p>
+          </div>
         `;
-    }
-});
-
-
-    tableHTML += `</tbody></table>`;
-
-    // Grade Count Comparison for each subject
-    tableHTML += `
-    <br><br><br>
-        <h4>Grade Counts Comparison</h4>
-        <div class="grade-criteria">
-  <h3>Mark to Grade Criteria</h3>
-  <table>
-    <thead>
-      <tr>
-        <th>Mark Range</th>
-        <th>Grade</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr class="gradeD">
-        <td>Less than 25</td>
-        <td>D</td>
-      </tr>
-      <tr class="gradeC">
-        <td>26 - 39</td>
-        <td>C</td>
-      </tr>
-      <tr class="gradeB">
-        <td>40 - 59</td>
-        <td>B</td>
-      </tr>
-      <tr class="gradeA">
-        <td>60 and above</td>
-        <td>A</td>
-      </tr>
-    </tbody>
-  </table>
-</div>
-
-        <table class="grade-counts">
-             <thead>
-                <tr><th>Subject</th>
-                    <th colspan="4">${examType1}</th>
-                    <th colspan="4">${examType2}</th>
-                </tr>
-                <tr>
-                    <td></td>
-                    <th>A</th><th>B</th><th>C</th><th>D</th>
-                    <th>A</th><th>B</th><th>C</th><th>D</th>
-                </tr>
-            </thead>
-            <tbody>
-    `;
-
-    subjects.forEach((subject, index) => {
-        tableHTML += `
-            <tr>
-                <td>${subject}</td>
-                <td>${analysis1.gradeCounts[index].A}</td>
-                <td>${analysis1.gradeCounts[index].B}</td>
-                <td>${analysis1.gradeCounts[index].C}</td>
-                <td>${analysis1.gradeCounts[index].D}</td>
-                <td>${analysis2.gradeCounts[index].A}</td>
-                <td>${analysis2.gradeCounts[index].B}</td>
-                <td>${analysis2.gradeCounts[index].C}</td>
-                <td>${analysis2.gradeCounts[index].D}</td>
-            </tr>
-        `;
+      });
     });
 
-    tableHTML += `</tbody></table>`;
+    function generateComparisonContainer(data1, data2, examType1, examType2, selectedClass, selectedSection, teacherObj) {
+      const schoolName = "DIAMOND JUBILEE HIGHER SECONDARY SCHOOL - GOBI";
+      const sessionLabel = yearSelect.options[yearSelect.selectedIndex]?.text.split(' ')[0] || '2025–2026';
+      const comparisonContainer = document.getElementById("comparison-container");
+      const subjects = DJHSS.getStandardSubjects(selectedClass, selectedSection);
 
-    // Subject-wise comparison analysis
-    tableHTML += `
-        <h4>Subject Analysis Comparison</h4>
-        <table class="subject-analysis">
+      function calculateGrade(mark) {
+        if (mark === "absent" || mark === "00") return "AB";
+        if (typeof mark !== "number" || isNaN(mark)) return "-";
+        if (mark <= 25) return "D";
+        if (mark >= 26 && mark <= 39) return "C";
+        if (mark >= 40 && mark <= 59) return "B";
+        return "A";
+      }
+
+      const totalStudents = Math.max(data1.length, data2.length);
+      let subjectComparison = subjects.map(() => ({
+        exam1Average: 0,
+        exam2Average: 0,
+        exam1Passed: 0,
+        exam2Passed: 0,
+        exam1Failed: 0,
+        exam2Failed: 0,
+        exam1Absents: 0,
+        exam2Absents: 0,
+        exam1Grades: { A: 0, B: 0, C: 0, D: 0 },
+        exam2Grades: { A: 0, B: 0, C: 0, D: 0 }
+      }));
+
+      const studentComparison = data1.map(student1 => {
+        const student2 = data2.find(s => s.name === student1.name) || { marks: [], absent: [] };
+        const comparisonMarks = [];
+        let grandTotal1 = 0;
+        let grandTotal2 = 0;
+
+        subjects.forEach((_, index) => {
+          const mark1 = student1.marks ? student1.marks[index] : "absent";
+          const mark2 = student2.marks ? student2.marks[index] : "absent";
+
+          const isAbsent1 = (mark1 === "absent" || mark1 === "00");
+          const isAbsent2 = (mark2 === "absent" || mark2 === "00");
+
+          if (!isAbsent1) {
+            subjectComparison[index].exam1Average += mark1;
+            if (mark1 >= 35) subjectComparison[index].exam1Passed++;
+            else subjectComparison[index].exam1Failed++;
+            const g1 = calculateGrade(mark1);
+            if (subjectComparison[index].exam1Grades[g1]) subjectComparison[index].exam1Grades[g1]++;
+            grandTotal1 += mark1;
+          } else {
+            subjectComparison[index].exam1Absents++;
+            subjectComparison[index].exam1Failed++;
+          }
+
+          if (!isAbsent2) {
+            subjectComparison[index].exam2Average += mark2;
+            if (mark2 >= 35) subjectComparison[index].exam2Passed++;
+            else subjectComparison[index].exam2Failed++;
+            const g2 = calculateGrade(mark2);
+            if (subjectComparison[index].exam2Grades[g2]) subjectComparison[index].exam2Grades[g2]++;
+            grandTotal2 += mark2;
+          } else {
+            subjectComparison[index].exam2Absents++;
+            subjectComparison[index].exam2Failed++;
+          }
+
+          const grade1 = calculateGrade(mark1);
+          const grade2 = calculateGrade(mark2);
+          const diff = (!isAbsent1 && !isAbsent2) ? (mark2 - mark1) : "N/A";
+
+          comparisonMarks.push({ mark1, mark2, grade1, grade2, diff });
+        });
+
+        const totalDiff = grandTotal2 - grandTotal1;
+        return { name: student1.name, marks: comparisonMarks, grandTotal1, grandTotal2, totalDiff };
+      });
+
+      subjectComparison.forEach(sub => {
+        const p1 = totalStudents - sub.exam1Absents;
+        const p2 = totalStudents - sub.exam2Absents;
+        sub.exam1Average = p1 ? (sub.exam1Average / p1).toFixed(2) : "0.00";
+        sub.exam2Average = p2 ? (sub.exam2Average / p2).toFixed(2) : "0.00";
+      });
+
+      comparisonContainer.innerHTML = `
+        <div class="section-header-title">👨‍🎓 Student Marks Comparison: ${examType1} vs ${examType2} (${selectedClass}th '${selectedSection}' | ${sessionLabel})</div>
+        <div class="table-responsive-wrapper">
+          <table>
             <thead>
-                <tr><th colspan="2"></th>
-                    <th colspan="7">${examType1}</th>
-                    <th colspan="7">${examType2}</th>
-                </tr>
-                <tr><th>Subject</th>
-                    <th>Teacher Name</th>
-                    <th>Total Students</th>
-                    <th>Present</th>
-                    <th>Absent</th>
-                    <th>Pass Count</th>
-                    <th>Fail Count</th>
-                    <th>Avg</th>
-                    <th>Pass %</th>
-                    <th>Total Students</th>
-                    <th>Present</th>
-                    <th>Absent</th>
-                    <th>Pass Count</th>
-                    <th>Fail Count</th>
-                    <th>Avg</th>
-                    <th>Pass %</th>
-                </tr>
+              <tr class="school-name-row">
+                <th colspan="${subjects.length * 3 + 5}">${schoolName} | SESSION: ${sessionLabel} | CLASS: ${selectedClass}th - '${selectedSection}'</th>
+              </tr>
+              <tr>
+                <th rowspan="2" style="width: 40px;">#</th>
+                <th rowspan="2">Student Name</th>
+                ${subjects.map(s => `<th colspan="3">${s}</th>`).join('')}
+                <th colspan="3">Grand Total</th>
+              </tr>
+              <tr>
+                ${subjects.map(() => `
+                  <th>${examType1}</th>
+                  <th>${examType2}</th>
+                  <th>Growth</th>
+                `).join('')}
+                <th>${examType1}</th>
+                <th>${examType2}</th>
+                <th>Delta</th>
+              </tr>
             </thead>
             <tbody>
-    `;
+              ${studentComparison.map((student, sIdx) => `
+                <tr>
+                  <td style="color: var(--slate-400); font-weight: 600;">${sIdx + 1}</td>
+                  <td style="font-weight: 600; color: var(--slate-800);">${student.name}</td>
+                  ${student.marks.map(m => `
+                    <td>${m.mark1 === 'absent' ? '<span class="grade-pill Absent">AB</span>' : m.mark1}</td>
+                    <td>${m.mark2 === 'absent' ? '<span class="grade-pill Absent">AB</span>' : m.mark2}</td>
+                    <td>
+                      <span class="${m.diff > 0 ? 'growth-pos' : m.diff < 0 ? 'growth-neg' : 'growth-flat'}">
+                        ${m.diff > 0 ? `▲ +${m.diff}` : m.diff < 0 ? `▼ ${m.diff}` : m.diff}
+                      </span>
+                    </td>
+                  `).join('')}
+                  <td><strong>${student.grandTotal1}</strong></td>
+                  <td><strong>${student.grandTotal2}</strong></td>
+                  <td>
+                    <span class="${student.totalDiff > 0 ? 'growth-pos' : student.totalDiff < 0 ? 'growth-neg' : 'growth-flat'}" style="font-size: 13px;">
+                      ${student.totalDiff > 0 ? `▲ +${student.totalDiff}` : student.totalDiff < 0 ? `▼ ${student.totalDiff}` : student.totalDiff}
+                    </span>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
 
-    subjects.forEach((subject, index) => {
-        const teacherName = teacherNames[selectedClass]?.[selectedSection]?.[subject] || "Not Assigned";
-        tableHTML += `
-            <tr>
-                <td>${subject}</td>
-                <td>${teacherName}</td>
-                <td>${analysis1.totalStudents}</td>
-                <td>${analysis1.subjectPresents[index]}</td>
-                <td>${analysis1.subjectAbsents[index]}</td>
-                <td>${analysis1.subjectPasses[index]}</td>
-                <td>${analysis1.subjectFails[index]}</td>
-                <td>${analysis1.subjectAverages[index]}</td>
-                <td>${analysis1.subjectPassPercentages[index]}%</td>
-                <td>${analysis2.totalStudents}</td>
-                <td>${analysis2.subjectPresents[index]}</td>
-                <td>${analysis2.subjectAbsents[index]}</td>
-                <td>${analysis2.subjectPasses[index]}</td>
-                <td>${analysis2.subjectFails[index]}</td>
-                <td>${analysis2.subjectAverages[index]}</td>
-                <td>${analysis2.subjectPassPercentages[index]}%</td>
-            </tr>
-        `;
-    });
+        <div class="section-header-title">📊 Subject Performance Comparison & Growth Matrix</div>
+        <div class="table-responsive-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Subject</th>
+                <th>Teacher</th>
+                <th>${examType1} Pass %</th>
+                <th>${examType2} Pass %</th>
+                <th>${examType1} Avg</th>
+                <th>${examType2} Avg</th>
+                <th>Avg Delta</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${subjects.map((subject, index) => {
+                const sub = subjectComparison[index];
+                const tName = teacherObj[subject] || "Not Assigned";
+                const p1 = totalStudents - sub.exam1Absents;
+                const p2 = totalStudents - sub.exam2Absents;
+                const passPct1 = p1 ? ((sub.exam1Passed / p1) * 100).toFixed(1) : "0.0";
+                const passPct2 = p2 ? ((sub.exam2Passed / p2) * 100).toFixed(1) : "0.0";
+                const avgDiff = (parseFloat(sub.exam2Average) - parseFloat(sub.exam1Average)).toFixed(2);
 
-    tableHTML += `</tbody></table>`;
-
-    // Insert the generated HTML into the container
-    comparisonContainer.innerHTML = tableHTML;
-}
-
-
-
-</script>
-<footer>
-   
-  <footer>&copy; 2025 YOUNG TECHNOLOGY | All rights reserved</footer>
-  <style>
-    
-/* ==== FOOTER ==== */
-    footer {
-   
-      bottom: 10px;
-      width: 100%;
-      text-align: center;
-      color: white;
-      font-size: 14px;
-      animation: fadeIn 1.2s ease-in-out;
-      background: #003366;
-        padding: 15px;
+                return `
+                  <tr>
+                    <td style="font-weight: 700;">${subject}</td>
+                    <td>👤 ${tName}</td>
+                    <td><strong>${passPct1}%</strong> (${sub.exam1Passed}/${p1})</td>
+                    <td><strong>${passPct2}%</strong> (${sub.exam2Passed}/${p2})</td>
+                    <td>${sub.exam1Average}</td>
+                    <td>${sub.exam2Average}</td>
+                    <td>
+                      <span class="${avgDiff > 0 ? 'growth-pos' : avgDiff < 0 ? 'growth-neg' : 'growth-flat'}">
+                        ${avgDiff > 0 ? `▲ +${avgDiff}` : avgDiff < 0 ? `▼ ${avgDiff}` : avgDiff}
+                      </span>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
     }
+  </script>
 
-
-  </style>
-  </footer>
-  </body>
+</body>
 </html>

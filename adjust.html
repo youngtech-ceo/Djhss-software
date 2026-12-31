@@ -3,373 +3,589 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Result Analysis by Marks</title>
+  <title>Mark Range & Distribution Analyzer | DJHSS</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+
+  <!-- Core Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.13/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+
+  <!-- Fonts & Styles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="index.css?v=20261231m">
+
+  <script src="teachersname.js"></script>
+  <script src="studentsname.js"></script>
+  <script src="core-db.js?v=20261231m"></script>
+
   <style>
-    body {
-      font-family: 'Inter', 'Segoe UI', sans-serif;
-      background-color: #f4f7fb;
-      margin: 0;
-      padding: 0;
-      color: #334155;
-      line-height: 1.6;
-      min-height: 100vh;
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .controls .form-group {
       display: flex;
       flex-direction: column;
+      gap: 6px;
+      text-align: left;
     }
 
-    /* Navbar */
-    .navbar {
-      background: linear-gradient(135deg, #0b1a2d, #1a365d);
-      color: white;
-      text-align: center;
-      padding: 30px 20px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-      margin-bottom: 30px;
-    }
-    .navbar h2 {
-      margin: 0;
-      font-size: 28px;
+    .controls .form-group label {
+      font-size: 11.5px;
       font-weight: 700;
-      letter-spacing: -0.5px;
-      color: #fff;
-    }
-
-    .nav-buttons-container {
-      margin: 20px;
-      display: flex;
-      gap: 15px;
-      justify-content: center;
-    }
-
-    .nav-buttons-container button,
-    button {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: white;
-      padding: 12px 24px;
-      border: none;
-      border-radius: 10px;
-      font-size: 16px;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
-      transition: all 0.3s ease;
-    }
-
-    .nav-buttons-container button:hover,
-    button:hover {
-      background: linear-gradient(135deg, #1d4ed8, #1e40af);
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
-    }
-
-    .controls {
-      background: #ffffff;
-      padding: 30px;
-      border-radius: 16px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-      border: 1px solid rgba(0,0,0,0.02);
-      max-width: 900px;
-      margin: 0 auto 40px auto;
-      text-align: center;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 15px;
-      align-items: center;
-      animation: fadeIn 0.8s ease-out forwards;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    select, input[type="number"] {
-      padding: 12px 16px;
-      font-size: 15px;
-      border-radius: 10px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #334155;
-      outline: none;
-      transition: all 0.3s ease;
-      min-width: 160px;
-    }
-
-    select:focus, input[type="number"]:focus {
-      border-color: #3b82f6;
-      background: #ffffff;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-    }
-
-    .mark-range-container {
-      background: #ffffff;
-      padding: 30px;
-      border-radius: 16px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-      border: 1px solid rgba(0,0,0,0.02);
-      max-width: 900px;
-      margin: 0 auto 40px auto;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 20px;
-      animation: fadeIn 1s ease-out forwards;
-    }
-
-    .mark-range-container div {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: #f8fafc;
-      padding: 15px 20px;
-      border-radius: 12px;
-      border: 1px solid #e2e8f0;
-      transition: all 0.3s ease;
-    }
-
-    .mark-range-container div:hover {
-      border-color: #93c5fd;
-      background: #ffffff;
-      box-shadow: 0 4px 15px rgba(59, 130, 246, 0.05);
-    }
-
-    .mark-range-container label {
-      font-size: 15px;
-      font-weight: 600;
-      color: #1e293b;
-      margin: 0;
-    }
-
-    .mark-range-container input {
-      width: 80px;
-      min-width: 80px;
-      text-align: center;
-    }
-
-    .result-container {
-      margin: 0 auto 40px auto;
-      text-align: center;
-      max-width: 900px;
-      width: 95%;
-    }
-
-    .result-card {
-      background: white;
-      padding: 30px;
-      border-radius: 16px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-      border: 1px solid rgba(0,0,0,0.02);
-      width: 100%;
-      animation: fadeIn 0.8s ease-out forwards;
-    }
-
-    .result-card h3 {
-      margin-top: 0;
-      color: #1e293b;
-      font-size: 24px;
-      font-weight: 700;
-      margin-bottom: 20px;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      border-radius: 12px;
-      overflow: hidden;
-      font-size: 15px;
-      border: 1px solid #e2e8f0;
-    }
-
-    th, td {
-      padding: 15px 20px;
-      text-align: center;
-      border-bottom: 1px solid #e2e8f0;
-      border-right: 1px solid #e2e8f0;
-    }
-
-    th:last-child, td:last-child {
-      border-right: none;
-    }
-
-    th {
-      background: #f8fafc;
-      color: #1e293b;
-      font-weight: 600;
+      color: var(--slate-600);
       text-transform: uppercase;
-      font-size: 13px;
       letter-spacing: 0.5px;
     }
 
-    tr:nth-child(even) { background-color: #fbfcfd; }
-    tr:hover { background-color: #f1f5f9; }
+    .mark-range-container {
+      margin-bottom: 28px;
+    }
 
-    /* Footer */
-    footer {
-      background: #0f172a;
-      color: #94a3b8;
+    .range-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+    }
+
+    .range-box {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .range-box label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--slate-500);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .range-inputs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .range-inputs input {
+      width: 100%;
+      padding: 8px;
+      font-size: 13px;
+      border: 1px solid var(--slate-300);
+      border-radius: 6px;
       text-align: center;
-      padding: 20px;
-      font-size: 14px;
-      margin-top: auto;
+      font-weight: 600;
+    }
+
+    .range-inputs span {
+      font-size: 12px;
+      color: var(--slate-400);
+      font-weight: 700;
+    }
+
+    .bracket-stat-card {
+      background: white;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--slate-200);
+      padding: 16px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: var(--shadow-xs);
+    }
+
+    .bracket-bar-container {
+      flex: 1;
+      height: 12px;
+      background: var(--slate-100);
+      border-radius: 9999px;
+      margin: 0 20px;
+      overflow: hidden;
+    }
+
+    .bracket-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #3b82f6, #2563eb);
+      border-radius: 9999px;
+      transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .section-header-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--slate-900);
+      margin: 32px 0 16px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
     }
   </style>
 </head>
+
 <body>
 
-<div class="navbar">
-  <h2>Result Analysis by Marks</h2>
-</div>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand-wrapper">
+        <div class="brand-emblem">🎯</div>
+        <div class="brand-info">
+          <h1>DJHSS - GOBI</h1>
+          <div class="sub-title">Mark Range Distribution & Frequency Analyzer</div>
+        </div>
+      </a>
 
-<div class="nav-buttons-container">
-  <button onclick="goToReports()">← Back to All Reports</button>
-  <button onclick="goToHome()">🏠 Home</button>
-</div>
+      <div class="navbar-badge" id="user-role-badge">
+        <span class="status-dot"></span>
+        <span id="role-display-text">Analyzer Active</span>
+      </div>
+    </div>
+  </header>
 
-<script>
-  function goToReports() { window.location.href = "all report.html"; }
-  function goToHome() { window.location.href = "index.html"; }
-</script>
+  <!-- Secondary Navigation Bar -->
+  <nav class="menu-bar">
+    <div class="menu-inner">
+      <button class="menu-toggle" onclick="toggleMenu()">☰ Menu</button>
+      <div class="menu-links">
+        <a href="index.html">🏠 Home</a>
+        <a href="all report.html" class="active">📊 All Reports</a>
+        <a href="exampage.html">📝 School Mark Entry</a>
+        <a href="viewreport.html">📄 View Report</a>
+        <a href="admin.html" id="menu-admin-tab" style="display: none;">⚙️ Admin Panel</a>
+        <a href="helpdesk.html">💬 Help Desk</a>
+        <a href="javascript:void(0)" onclick="DJHSS.logout()" class="signout">Sign Out ⎋</a>
+      </div>
+    </div>
+  </nav>
 
-<div class="controls">
-  <select id="class-select">
-    <option value="">Select Class</option>
-    <option value="6">6th Standard</option>
-    <option value="7">7th Standard</option>
-    <option value="8">8th Standard</option>
-    <option value="9">9th Standard</option>
-    <option value="10">10th Standard</option>
-    <option value="11">11th Standard</option>
-    <option value="12">12th Standard</option>
-  </select>
-
-  <select id="section-select">
-    <option value="">Select Section</option>
-    <option value="A">Section A</option>
-    <option value="B">Section B</option>
-    <option value="C">Section C</option>
-    <option value="D">Section D</option>
-    <option value="E">Section E</option>
-    <option value="F">Section F</option>
-  </select>
-
-  <select id="exam-select">
-    <option value="1st-Midterm">1st-Midterm</option>
-    <option value="QUATERLY">QUATERLY</option>
-    <option value="2nd Midterm">2nd Midterm</option>
-    <option value="HALFYEARLY">HALFYEARLY</option>
-    <option value="REVISION-1">REVISION-1</option>
-    <option value="REVISION-2">REVISION-2</option>
-    <option value="REVISION-3">REVISION-3</option>
-    <option value="ANNUAL EXAM">ANNUAL EXAM</option>
-  </select>
-
-  <button id="load-stats-button">Load Statistics</button>
-</div>
-
-<div class="mark-range-container">
-  <div>
-    <label for="range-1-start">Range 1: </label>
-    <input type="number" id="range-1-start" placeholder="100" min="0"> - 
-    <input type="number" id="range-1-end" placeholder="200" min="0">
+  <!-- Breadcrumb Actions -->
+  <div class="nav-buttons-container">
+    <button onclick="goToReports()" class="btn-nav-action">← Back to All Reports</button>
+    <button onclick="goToHome()" class="btn-nav-action">🏠 Home Dashboard</button>
+    <button onclick="window.print()" class="btn-nav-action" style="margin-left: auto;">🖨️ Print Analysis</button>
   </div>
 
-  <div>
-    <label for="range-2-start">Range 2: </label>
-    <input type="number" id="range-2-start" placeholder="200" min="0"> - 
-    <input type="number" id="range-2-end" placeholder="250" min="0">
-  </div>
+  <main class="app-container">
 
-  <div>
-    <label for="range-3-start">Range 3: </label>
-    <input type="number" id="range-3-start" placeholder="250" min="0"> - 
-    <input type="number" id="range-3-end" placeholder="300" min="0">
-  </div>
+    <!-- Page Hero Banner -->
+    <div class="page-hero" style="border-radius: 20px; margin-bottom: 24px;">
+      <div class="page-hero-inner">
+        <div class="page-title-group">
+          <h2>🎯 Custom Score Range & Distribution Analysis</h2>
+          <p>Define custom minimum and maximum score brackets to analyze how student cohorts are distributed across achievement tiers.</p>
+        </div>
+      </div>
+    </div>
 
-  <div>
-    <label for="range-4-start">Range 4: </label>
-    <input type="number" id="range-4-start" placeholder="300" min="0"> - 
-    <input type="number" id="range-4-end" placeholder="350" min="0">
-  </div>
+    <!-- Controls Card -->
+    <div class="controls modern-card">
 
-  <div>
-    <label for="range-5-start">Range 5: </label>
-    <input type="number" id="range-5-start" placeholder="350" min="0"> - 
-    <input type="number" id="range-5-end" placeholder="400" min="0">
-  </div>
+      <!-- Academic Year -->
+      <div class="form-group">
+        <label for="academic-year-select">Academic Year:</label>
+        <select id="academic-year-select">
+          <option value="">Loading Sessions...</option>
+        </select>
+      </div>
 
-  <div>
-    <label for="range-6-start">Range 6: </label>
-    <input type="number" id="range-6-start" placeholder="400" min="0"> - 
-    <input type="number" id="range-6-end" placeholder="500" min="0">
-  </div>
-</div>
+      <div class="form-group">
+        <label for="class-select">Select Standard:</label>
+        <select id="class-select">
+          <option value="">Select Class</option>
+          <option value="6">6th Standard</option>
+          <option value="7">7th Standard</option>
+          <option value="8">8th Standard</option>
+          <option value="9">9th Standard</option>
+          <option value="10">10th Standard</option>
+          <option value="11">11th Standard</option>
+          <option value="12">12th Standard</option>
+        </select>
+      </div>
 
-<div id="result" class="result-container"></div>
+      <div class="form-group">
+        <label for="section-select">Select Section:</label>
+        <select id="section-select" style="display: none;">
+          <option value="">Select Section</option>
+          <option value="A">Section A</option>
+          <option value="A1">Section A1</option>
+          <option value="B">Section B</option>
+          <option value="C">Section C</option>
+          <option value="D">Section D</option>
+          <option value="E">Section E</option>
+          <option value="F">Section F</option>
+        </select>
+      </div>
 
-<!-- Firebase -->
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+      <div class="form-group">
+        <label for="exam-select">Select Exam:</label>
+        <select id="exam-select">
+          <option value="">Select Exam</option>
+          <option value="1st-Midterm">1st-Midterm</option>
+          <option value="QUATERLY">QUATERLY</option>
+          <option value="2nd Midterm">2nd Midterm</option>
+          <option value="HALFYEARLY">HALFYEARLY</option>
+          <option value="REVISION-1">REVISION-1</option>
+          <option value="REVISION-2">REVISION-2</option>
+          <option value="REVISION-3">REVISION-3</option>
+          <option value="ANNUAL EXAM">ANNUAL EXAM</option>
+        </select>
+      </div>
 
-<script>
-  const firebaseConfig = {
-    apiKey: "AIzaSyCeQ5M9dqhud_0WSD7P_Lry_jRTMY7ACws",
-    authDomain: "webpage-f7c87.firebaseapp.com",
-    databaseURL: "https://webpage-f7c87-default-rtdb.firebaseio.com",
-    projectId: "webpage-f7c87",
-    storageBucket: "webpage-f7c87.firebasestorage.app",
-    messagingSenderId: "270449608332",
-    appId: "1:270449608332:web:9da8a5339080801025dda9",
-    measurementId: "G-7N6TQNJN5H"
-  };
+      <div class="form-group" style="align-self: flex-end;">
+        <button id="load-stats-button" class="btn-primary">
+          <span>⚡ Calculate Distribution</span>
+        </button>
+      </div>
+    </div>
 
-  firebase.initializeApp(firebaseConfig);
-  const database = firebase.database();
+    <!-- Mark Range Configuration Card -->
+    <div class="mark-range-container modern-card">
+      <h3 style="font-size: 16px; font-weight: 800; color: var(--slate-900); margin-bottom: 8px;">
+        ⚙️ Customize Score Brackets (Min – Max Aggregate)
+      </h3>
+      <p style="font-size: 13.5px; color: var(--slate-500); margin-bottom: 16px;">
+        Adjust lower and upper boundaries for each tier. Results will update when calculating.
+      </p>
 
-  document.getElementById("load-stats-button").addEventListener("click", () => {
-    const classNum = parseInt(document.getElementById("class-select").value);
-    const section = document.getElementById("section-select").value;
-    const examType = document.getElementById("exam-select").value;
-    const resultDiv = document.getElementById("result");
-    resultDiv.innerHTML = "Loading...";
+      <div class="range-grid">
+        <div class="range-box">
+          <label for="range-1-start">Tier 1:</label>
+          <div class="range-inputs">
+            <input type="number" id="range-1-start" value="100" min="0">
+            <span>to</span>
+            <input type="number" id="range-1-end" value="200" min="0">
+          </div>
+        </div>
 
-    const ranges = [
-      { start: parseInt(document.getElementById("range-1-start").value), end: parseInt(document.getElementById("range-1-end").value) },
-      { start: parseInt(document.getElementById("range-2-start").value), end: parseInt(document.getElementById("range-2-end").value) },
-      { start: parseInt(document.getElementById("range-3-start").value), end: parseInt(document.getElementById("range-3-end").value) },
-      { start: parseInt(document.getElementById("range-4-start").value), end: parseInt(document.getElementById("range-4-end").value) },
-      { start: parseInt(document.getElementById("range-5-start").value), end: parseInt(document.getElementById("range-5-end").value) },
-      { start: parseInt(document.getElementById("range-6-start").value), end: parseInt
-      (document.getElementById("range-6-end").value) },
-      ];
-      const classRef = database.ref(`students/${classNum}/${section}/${examType}`);
+        <div class="range-box">
+          <label for="range-2-start">Tier 2:</label>
+          <div class="range-inputs">
+            <input type="number" id="range-2-start" value="200" min="0">
+            <span>to</span>
+            <input type="number" id="range-2-end" value="250" min="0">
+          </div>
+        </div>
 
-classRef.once('value').then(snapshot => {
-  const studentsData = snapshot.val();
-  const rangeCounts = Array(ranges.length).fill(0);
+        <div class="range-box">
+          <label for="range-3-start">Tier 3:</label>
+          <div class="range-inputs">
+            <input type="number" id="range-3-start" value="250" min="0">
+            <span>to</span>
+            <input type="number" id="range-3-end" value="300" min="0">
+          </div>
+        </div>
 
-  for (let studentId in studentsData) {
-    const student = studentsData[studentId];
-    const totalMarks = student.total;
+        <div class="range-box">
+          <label for="range-4-start">Tier 4:</label>
+          <div class="range-inputs">
+            <input type="number" id="range-4-start" value="300" min="0">
+            <span>to</span>
+            <input type="number" id="range-4-end" value="350" min="0">
+          </div>
+        </div>
 
+        <div class="range-box">
+          <label for="range-5-start">Tier 5:</label>
+          <div class="range-inputs">
+            <input type="number" id="range-5-start" value="350" min="0">
+            <span>to</span>
+            <input type="number" id="range-5-end" value="400" min="0">
+          </div>
+        </div>
 
-    ranges.forEach((range, index) => {
-      if (totalMarks >= range.start && totalMarks <= range.end) {
-        rangeCounts[index]++;
+        <div class="range-box">
+          <label for="range-6-start">Tier 6:</label>
+          <div class="range-inputs">
+            <input type="number" id="range-6-start" value="400" min="0">
+            <span>to</span>
+            <input type="number" id="range-6-end" value="500" min="0">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Output Container -->
+    <div id="bracket-distribution-container"></div>
+    <div id="student-bracket-table-container" class="table-responsive-wrapper"></div>
+
+  </main>
+
+  <footer>&copy; 2025–2026 YOUNG TECHNOLOGY | Diamond Jubilee Higher Secondary School Portal</footer>
+
+  <script>
+    let currentUser = null;
+    let currentAcademicYearId = 'AY_2025_2026';
+    let teacherPermissions = { subjectAssignments: [], classTeacherOf: [] };
+
+    const classSelect = document.getElementById("class-select");
+    const sectionSelect = document.getElementById("section-select");
+    const yearSelect = document.getElementById("academic-year-select");
+
+    function goToReports() { window.location.href = "all report.html"; }
+    function goToHome() { window.location.href = "index.html"; }
+    function toggleMenu() {
+      const menuLinks = document.querySelector('.menu-links');
+      if (menuLinks) menuLinks.classList.toggle('show');
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      DJHSS.init().then(() => {
+        currentUser = DJHSS.getCurrentUser();
+        if (!DJHSS.isAdmin()) {
+          alert("Administrator privileges required to access Mark Range Finder. Teachers can view their own Class & Subject Reports from the Dashboard.");
+          window.location.href = "index.html";
+          return;
+        }
+        if (currentUser) {
+          const roleText = document.getElementById("role-display-text");
+          const adminTab = document.getElementById("menu-admin-tab");
+          if (DJHSS.isAdmin()) {
+            roleText.textContent = `${currentUser.displayName} (Admin)`;
+            if (adminTab) adminTab.style.display = 'inline-flex';
+          } else {
+            roleText.textContent = `${currentUser.displayName} (Faculty)`;
+            if (adminTab) adminTab.style.display = 'none';
+          }
+        }
+
+        loadAcademicYears();
+      });
+    });
+
+    function loadAcademicYears() {
+      return DJHSS.getAcademicYears().then(years => {
+        yearSelect.innerHTML = '';
+        years.forEach(y => {
+          const opt = document.createElement("option");
+          opt.value = y.id;
+          opt.textContent = `${y.year} (${y.status})`;
+          if (y.status === 'Active' || y.isCurrent) {
+            opt.selected = true;
+            currentAcademicYearId = y.id;
+          }
+          yearSelect.appendChild(opt);
+        });
+
+        return loadPermissions();
+      });
+    }
+
+    yearSelect.addEventListener("change", (e) => {
+      currentAcademicYearId = e.target.value;
+      loadPermissions();
+    });
+
+    function loadPermissions() {
+      if (DJHSS.isAdmin()) {
+        populateAllClasses();
+        return Promise.resolve();
+      }
+
+      const teacherName = currentUser ? currentUser.displayName : '';
+      return DJHSS.getTeacherPermittedAssignments(currentAcademicYearId, teacherName).then(perms => {
+        teacherPermissions = perms;
+        populateTeacherClasses();
+      });
+    }
+
+    function populateAllClasses() {
+      classSelect.innerHTML = '<option value="">Select Class</option>';
+      for (let c = 6; c <= 12; c++) {
+        classSelect.innerHTML += `<option value="${c}">${c}th Standard</option>`;
+      }
+    }
+
+    function populateTeacherClasses() {
+      const permittedClasses = new Set();
+      (teacherPermissions.subjectAssignments || []).forEach(a => permittedClasses.add(a.classNum));
+      (teacherPermissions.classTeacherOf || []).forEach(ct => permittedClasses.add(ct.classNum));
+
+      classSelect.innerHTML = '<option value="">Select Class</option>';
+      if (permittedClasses.size === 0) {
+        classSelect.innerHTML = '<option value="">No Classes Assigned</option>';
+        sectionSelect.style.display = 'none';
+        return;
+      }
+
+      Array.from(permittedClasses).sort((a, b) => a - b).forEach(c => {
+        classSelect.innerHTML += `<option value="${c}">${c}th Standard</option>`;
+      });
+    }
+
+    classSelect.addEventListener("change", (e) => {
+      const selectedClass = parseInt(e.target.value);
+      if (selectedClass) {
+        populateSectionsForClass(selectedClass);
+        sectionSelect.style.display = "inline-block";
+      } else {
+        sectionSelect.style.display = "none";
+        sectionSelect.value = "";
       }
     });
-  }
 
-  let statsHTML = `<div class="result-card"><h3>Result Analysis</h3><table><tr><th>Mark Range</th><th>Student Count</th></tr>`;
-  ranges.forEach((range, index) => {
-    statsHTML += `<tr><td>${range.start}-${range.end}</td><td>${rangeCounts[index]}</td></tr>`;
-  });
-  statsHTML += '</table></div>';
-  resultDiv.innerHTML = statsHTML;
-}).catch(err => {
-  resultDiv.innerHTML = `Error loading data: ${err.message}`;
-});
-});
-</script>
+    function populateSectionsForClass(selectedClass) {
+      sectionSelect.innerHTML = '<option value="">Select Section</option>';
 
-</body> </html>
+      if (DJHSS.isAdmin()) {
+        ['A', 'A1', 'B', 'C', 'D', 'E', 'F'].forEach(sec => {
+          sectionSelect.innerHTML += `<option value="${sec}">Section ${sec}</option>`;
+        });
+      } else {
+        const permittedSections = new Set();
+        (teacherPermissions.subjectAssignments || []).forEach(a => {
+          if (a.classNum === selectedClass) permittedSections.add(a.section);
+        });
+        (teacherPermissions.classTeacherOf || []).forEach(ct => {
+          if (ct.classNum === selectedClass) permittedSections.add(ct.section);
+        });
+
+        Array.from(permittedSections).sort().forEach(sec => {
+          sectionSelect.innerHTML += `<option value="${sec}">Section ${sec}</option>`;
+        });
+      }
+    }
+
+    document.getElementById("load-stats-button").addEventListener("click", () => {
+      const selectedClass = parseInt(document.getElementById("class-select").value);
+      const selectedSection = document.getElementById("section-select").value;
+      const examType = document.getElementById("exam-select").value;
+
+      if (!selectedClass || !selectedSection || !examType) {
+        alert("Please select Standard, Section, and Exam Type.");
+        return;
+      }
+
+      const distContainer = document.getElementById("bracket-distribution-container");
+      distContainer.innerHTML = `
+        <div style="text-align: center; padding: 36px; background: white; border-radius: 16px;">
+          <div style="font-size: 32px; margin-bottom: 12px;">⏳</div>
+          <h3 style="color: var(--primary-700);">Fetching Marks from Cloud...</h3>
+          <p style="color: var(--slate-500); font-size: 14px;">Evaluating brackets for session ${currentAcademicYearId}.</p>
+        </div>
+      `;
+
+      // Read configured brackets
+      const brackets = [];
+      for (let i = 1; i <= 6; i++) {
+        const start = parseInt(document.getElementById(`range-${i}-start`).value) || 0;
+        const end = parseInt(document.getElementById(`range-${i}-end`).value) || 0;
+        brackets.push({ tier: `Tier ${i}`, min: start, max: end, count: 0, students: [] });
+      }
+
+      DJHSS.getExamMarks(currentAcademicYearId, selectedClass, selectedSection, examType)
+        .then(data => {
+          const sessionLabel = yearSelect.options[yearSelect.selectedIndex]?.text.split(' ')[0] || '2025–2026';
+
+          if (!data || data.length === 0) {
+            distContainer.innerHTML = `
+              <div style="text-align: center; padding: 40px; background: white; border-radius: 16px;">
+                <div style="font-size: 36px; margin-bottom: 12px;">📭</div>
+                <h3 style="color: var(--slate-800);">No Records Found</h3>
+                <p style="color: var(--slate-500); font-size: 14px;">No exam marks recorded for <strong>${selectedClass}th - Section ${selectedSection}</strong> in <strong>${examType}</strong> (${sessionLabel}).</p>
+              </div>
+            `;
+            document.getElementById("student-bracket-table-container").innerHTML = "";
+            return;
+          }
+
+          let presentCount = 0;
+          data.forEach(student => {
+            if (!student.marks || student.marks.length === 0) return;
+            const isAbsent = student.absent?.some(a => a === true) || student.marks.every(m => m === "absent" || m === "00");
+
+            if (!isAbsent) {
+              presentCount++;
+              const total = (typeof student.totalMarks === 'number') ? student.totalMarks : (student.total || student.marks.reduce((a, b) => a + (typeof b === 'number' ? b : 0), 0));
+
+              brackets.forEach(b => {
+                if (total >= b.min && total <= b.max) {
+                  b.count++;
+                  b.students.push({ name: student.name, total: total });
+                }
+              });
+            }
+          });
+
+          // Render Bracket Stats Bars
+          let html = `<div class="section-header-title">📊 Cohort Score Band Frequency Distribution (${selectedClass}th '${selectedSection}' | ${sessionLabel})</div>`;
+
+          brackets.forEach(b => {
+            const pct = presentCount ? ((b.count / presentCount) * 100).toFixed(1) : "0.0";
+            html += `
+              <div class="bracket-stat-card">
+                <div style="min-width: 130px; font-weight: 700; color: var(--slate-800);">
+                  ${b.tier} (${b.min} – ${b.max})
+                </div>
+                <div class="bracket-bar-container">
+                  <div class="bracket-bar-fill" style="width: ${pct}%;"></div>
+                </div>
+                <div style="min-width: 120px; text-align: right; font-weight: 800; color: var(--primary-700);">
+                  ${b.count} Students <span style="font-weight: 500; font-size: 12px; color: var(--slate-500);">(${pct}%)</span>
+                </div>
+              </div>
+            `;
+          });
+
+          distContainer.innerHTML = html;
+
+          // Render Table of Breakdown
+          let tableHtml = `
+            <div class="section-header-title">📋 Student Distribution by Score Band</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>Score Tier</th>
+                  <th>Range (Aggregate Marks)</th>
+                  <th>Student Count</th>
+                  <th>Proportion %</th>
+                  <th>Students in Band</th>
+                </tr>
+              </thead>
+              <tbody>
+          `;
+
+          brackets.forEach(b => {
+            const pct = presentCount ? ((b.count / presentCount) * 100).toFixed(1) : "0.0";
+            const names = b.students.map(s => `${s.name} (${s.total})`).join(', ') || '<span style="color:var(--slate-400); font-style:italic;">None</span>';
+
+            tableHtml += `
+              <tr>
+                <td style="font-weight: 700; color: var(--slate-800);">${b.tier}</td>
+                <td style="font-weight: 600;">${b.min} to ${b.max}</td>
+                <td style="font-weight: 700; color: var(--primary-700); font-size: 15px;">${b.count}</td>
+                <td style="font-weight: 600;">${pct}%</td>
+                <td style="font-size: 13px; color: var(--slate-700);">${names}</td>
+              </tr>
+            `;
+          });
+
+          tableHtml += `
+              </tbody>
+            </table>
+          `;
+
+          document.getElementById("student-bracket-table-container").innerHTML = tableHtml;
+        });
+    });
+  </script>
+
+</body>
+</html>

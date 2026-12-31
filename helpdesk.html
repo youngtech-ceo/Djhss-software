@@ -1,572 +1,550 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Helpdesk - Mark Entry Software</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Help Desk & Support Center | DJHSS</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
 
-<!-- Firebase SDK -->
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <!-- Firebase SDK Compat -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-<style>
-  /* Basic reset */
-  * {
-    box-sizing: border-box;
-    font-family: 'Inter', 'Segoe UI', sans-serif;
-  }
-  body {
-    background: #f4f7fb;
-    margin: 0; padding: 0;
-    color: #334155;
-    line-height: 1.6;
-  }
-  header {
-    background: linear-gradient(135deg, #0b1a2d, #1a365d);
-    color: white;
-    padding: 30px 20px;
-    text-align: center;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-    position: sticky;
-    top: 0;
-    z-index: 100;
-  }
-  header h1 {
-    margin: 0;
-    font-size: 2.4em;
-    font-weight: 700;
-    letter-spacing: -0.5px;
-  }
-  header p {
-    font-size: 1.05em;
-    margin-top: 10px;
-    color: #93c5fd;
-    font-weight: 500;
-  }
-  .container {
-    max-width: 900px;
-    margin: 40px auto 60px;
-    padding: 0 20px;
-  }
-  h2 {
-    color: #1e293b;
-    margin-bottom: 20px;
-    font-size: 24px;
-    font-weight: 700;
-  }
-  p.intro {
-    text-align: center;
-    font-size: 1.15em;
-    margin-bottom: 40px;
-    color: #475569;
-  }
+  <!-- Fonts & Styles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="index.css?v=20261231m">
 
-  /* FAQ Section */
-  .faq {
-    margin-bottom: 50px;
-  }
-  .faq-item {
-    background: white;
-    border-radius: 12px;
-    margin-bottom: 15px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.03);
-    border: 1px solid rgba(0,0,0,0.02);
-    overflow: hidden;
-  }
-  .faq-question {
-    padding: 20px 25px;
-    cursor: pointer;
-    font-weight: 600;
-    position: relative;
-    user-select: none;
-    font-size: 1.05em;
-    background: #ffffff;
-    transition: all 0.3s ease;
-    color: #1e293b;
-  }
-  .faq-question:hover {
-    background-color: #f8fafc;
-    color: #2563eb;
-  }
-  .faq-question::after {
-    content: '+';
-    position: absolute;
-    right: 25px;
-    font-size: 24px;
-    top: 50%;
-    transform: translateY(-50%);
-    transition: transform 0.3s ease;
-    color: #3b82f6;
-    font-weight: 400;
-  }
-  .faq-item.open .faq-question {
-    border-bottom: 1px solid #f1f5f9;
-  }
-  .faq-item.open .faq-question::after {
-    content: '−';
-    transform: translateY(-50%);
-  }
-  .faq-answer {
-    max-height: 0;
-    overflow: hidden;
-    padding: 0 25px;
-    background: #f8fafc;
-    transition: max-height 0.4s ease, padding 0.4s ease;
-    color: #475569;
-  }
-  .faq-item.open .faq-answer {
-    max-height: 300px;
-    padding: 20px 25px;
-  }
-
-  /* Tutorial Section */
-  .tutorial {
-    background: white;
-    padding: 35px 40px;
-    border-radius: 16px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-    margin-bottom: 50px;
-    border: 1px solid rgba(0,0,0,0.02);
-  }
-  .tutorial ol {
-    margin-left: 20px;
-    color: #475569;
-  }
-  .tutorial ol li {
-    margin-bottom: 15px;
-    font-size: 1.05em;
-    padding-left: 10px;
-  }
-  .tutorial ol li strong {
-    color: #1e293b;
-  }
-
-  /* Contact Support Section */
-  .contact-support {
-    background: white;
-    padding: 40px;
-    border-radius: 16px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-    border: 1px solid rgba(0,0,0,0.02);
-  }
-  .contact-support h2 {
-    margin-top: 0;
-    margin-bottom: 25px;
-  }
-  .contact-support form {
-    display: flex;
-    flex-direction: column;
-  }
-  .contact-support label {
-    font-weight: 600;
-    margin-bottom: 8px;
-    margin-top: 20px;
-    color: #334155;
-    font-size: 15px;
-  }
-  .contact-support input,
-  .contact-support textarea {
-    padding: 14px 16px;
-    font-size: 15px;
-    border-radius: 10px;
-    border: 1px solid #cbd5e1;
-    background: #f8fafc;
-    resize: vertical;
-    transition: all 0.3s ease;
-    color: #334155;
-  }
-  .contact-support input:focus,
-  .contact-support textarea:focus {
-    border-color: #3b82f6;
-    background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-    outline: none;
-  }
-  .contact-support button {
-    margin-top: 30px;
-    background: linear-gradient(135deg, #2563eb, #1d4ed8);
-    color: white;
-    font-weight: 600;
-    padding: 16px;
-    border: none;
-    border-radius: 12px;
-    cursor: pointer;
-    font-size: 16px;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
-  }
-  .contact-support button:hover {
-    background: linear-gradient(135deg, #1d4ed8, #1e40af);
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
-  }
-
-  /* Contact Details Section */
-  .contact-details {
-    margin-top: 40px;
-    padding: 35px 40px;
-    background: white;
-    border-radius: 16px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-    border: 1px solid rgba(0,0,0,0.02);
-    color: #475569;
-  }
-  .contact-details h3 {
-    margin-top: 0;
-    margin-bottom: 20px;
-    color: #1e293b;
-    font-size: 20px;
-  }
-  .contact-details p {
-    margin: 12px 0;
-    font-size: 15px;
-  }
-  .contact-details strong {
-    color: #334155;
-    margin-right: 8px;
-  }
-  .contact-details a {
-    color: #2563eb;
-    text-decoration: none;
-    font-weight: 500;
-  }
-  .contact-details a:hover {
-    text-decoration: underline;
-  }
-
-  /* Footer */
-  footer {
-    text-align: center;
-    padding: 25px;
-    font-size: 14px;
-    color: #94a3b8;
-    background: #0f172a;
-    margin-top: 60px;
-  }
-
-  /* Responsive */
-  @media (max-width: 600px) {
-    .container {
-      margin: 20px auto 40px;
-      padding: 0 15px;
+  <style>
+    .help-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+      max-width: 1100px;
+      margin: 0 auto 40px auto;
     }
-    header h1 {
-      font-size: 2em;
+
+    /* FAQ Section */
+    .faq-item {
+      background: white;
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+      box-shadow: var(--shadow-xs);
+      border: 1.5px solid var(--slate-200);
+      overflow: hidden;
+      transition: all 0.25s ease;
     }
-    .tutorial, .contact-support, .contact-details {
-      padding: 25px 20px;
+
+    .faq-item:hover {
+      border-color: var(--primary-300);
     }
-  }
-</style>
+
+    .faq-question {
+      padding: 18px 24px;
+      cursor: pointer;
+      font-weight: 700;
+      position: relative;
+      user-select: none;
+      font-size: 15px;
+      background: #ffffff;
+      color: var(--slate-900);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.2s ease;
+    }
+
+    .faq-question:hover {
+      background-color: var(--slate-50);
+      color: var(--primary-600);
+    }
+
+    .faq-icon-indicator {
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--primary-600);
+      transition: transform 0.3s ease;
+    }
+
+    .faq-item.open .faq-icon-indicator {
+      transform: rotate(45deg);
+    }
+
+    .faq-answer {
+      max-height: 0;
+      overflow: hidden;
+      padding: 0 24px;
+      background: var(--slate-50);
+      transition: max-height 0.35s ease, padding 0.35s ease;
+      color: var(--slate-600);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .faq-item.open .faq-answer {
+      max-height: 250px;
+      padding: 18px 24px;
+      border-top: 1px solid var(--slate-200);
+    }
+
+    /* Video Frame Container */
+    .video-card {
+      background: white;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .video-responsive-wrap {
+      position: relative;
+      padding-bottom: 56.25%; /* 16:9 */
+      height: 0;
+      overflow: hidden;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      margin-top: 16px;
+    }
+
+    .video-responsive-wrap iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    /* Social Channels Card */
+    .contact-channels-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+
+    .channel-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      background: var(--slate-50);
+      border: 1.5px solid var(--slate-200);
+      border-radius: var(--radius-md);
+      text-decoration: none;
+      color: var(--slate-800);
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.25s ease;
+    }
+
+    .channel-box:hover {
+      background: white;
+      border-color: var(--primary-400);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+      color: var(--primary-600);
+    }
+
+    .channel-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+  </style>
 </head>
+
 <body>
 
-<header>
-  <h1>Mark Entry Software Helpdesk</h1>
-  <p>Project by <strong>Young Technology</strong></p>
-</header>
+  <!-- App Header -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand-wrapper">
+        <div class="brand-emblem">💬</div>
+        <div class="brand-info">
+          <h1>DJHSS - GOBI</h1>
+          <div class="sub-title">Help Desk & Technical Support System</div>
+        </div>
+      </a>
 
-<div class="container">
-  <p class="intro">
-    Welcome to the Helpdesk! Find quick answers, step-by-step tutorials, or reach out to us directly.
-  </p>
-<section id="achievements">
-  <h2>Our Achievements</h2>
-  <ul>
-    <li>Completed 50+ successful Projects</li>
-    <li>Used by 5000+ Users</li>
-    <li>99.9% uptime with cloud Firebase backend</li>
-    <li>Continuous updates and customer support</li>
-    <li>Trusted by educators and administrators</li>
-  </ul>
-</section>
-
-<style>
-  #achievements {
-    background: white;
-    padding: 40px 30px;
-    margin: 40px auto;
-    max-width: 800px;
-    border-radius: 16px;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-    border: 1px solid rgba(0,0,0,0.02);
-    text-align: center;
-  }
-  #achievements h2 {
-    color: #1e293b;
-    font-size: 24px;
-    margin-bottom: 25px;
-  }
-  #achievements ul {
-    list-style: none;
-    padding: 0;
-    font-size: 1.05em;
-    color: #475569;
-    text-align: left;
-    display: inline-block;
-  }
-  #achievements ul li {
-    margin: 15px 0;
-    position: relative;
-    padding-left: 35px;
-  }
-  #achievements ul li::before {
-    content: "✓";
-    position: absolute;
-    left: 0;
-    background: #dcfce3;
-    color: #15803d;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    font-size: 14px;
-  }
-</style>
-<div id="social-icons">
-   <!-- WhatsApp -->
-          <a href="https://wa.me/918012676122?text=Hello%20Support%20Team,%20I%20need%20help%20regarding...%20Djhss%20software"
-       target="_blank" class="contact-link whatsapp">
-            <img src="https://cdn-icons-png.flaticon.com/512/733/733585.png" alt="WhatsApp" width="50" height="50">
-        </a> 
-      <!-- Email -->
-      <a href="mailto:youngtechnology.gobi@gmail.com?subject=Support%20Request%20from%20Website%20DJHS&body=Hello%20Young%20Technology%20Support%20Team,%0A%0AI%20need%20assistance%20regarding%20...%0A%0AThank%20you.">     <img src="https://cdn-icons-png.flaticon.com/512/732/732200.png" alt="Email" width="50" height="50">
-        </a>
-
-        <!-- Instagram -->
-        <a href="https://www.instagram.com/young_technology_gobi?igsh=OWI3MXI2NW9nb2Fs" target="_blank" style="text-decoration: none;">
-            <img src="https://cdn-icons-png.flaticon.com/512/2111/2111463.png" alt="Instagram" width="50" height="50">
-        </a>
-
-        <!-- //YouTube -->
-        <a href="https://youtube.com/@young-technology?si=q6fyp_cu15bw0ZxR" target="_blank" style="text-decoration: none;">
-            <img src="https://cdn-icons-png.flaticon.com/512/1384/1384060.png" alt="YouTube" width="50" height="50">
-        </a>
-
-        <!-- Website -->
-        <a href="https://youngtechs.in" target="_blank" style="text-decoration: none;">
-            <img src="https://cdn-icons-png.flaticon.com/512/841/841364.png" alt="Website" width="50" height="50">
-        </a>
-</div>
-
-<style>
-  #social-icons {
-    position: fixed;
-    top: 40%;
-    right: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-    background: rgba(0,0,0,0.05);
-    padding: 10px;
-    border-radius: 8px 0 0 8px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-    z-index: 1000;
-  }
-  #social-icons a img {
-    width: 40px;
-    height: 40px;
-    filter: grayscale(50%);
-    transition: filter 0.3s ease, transform 0.3s ease;
-    cursor: pointer;
-  }
-  #social-icons a:hover img {
-    filter: grayscale(0%);
-    transform: scale(1.2);
-  }
-
-  /* Responsive: hide on small screens */
-  @media (max-width: 600px) {
-    #social-icons {
-      display: none;
-    }
-  }
-</style>
-
-  <!-- FAQ Section -->
-  <section class="faq">
-    <h2>Frequently Asked Questions (FAQ)</h2>
-
-    <div class="faq-item">
-      <div class="faq-question">How do I add student marks?</div>
-      <div class="faq-answer">
-        <p>Contact the support team or Higher official of the schools.</p>
+      <div class="navbar-badge">
+        <span class="status-dot"></span>
+        <span>Support Team Online</span>
       </div>
     </div>
+  </header>
 
-    <div class="faq-item">
-      <div class="faq-question">Can I edit marks after saving?</div>
-      <div class="faq-answer">
-        <p>Yes, navigate back to the school mark entry and update as needed, then save again.</p>
+  <!-- Secondary Navigation Bar -->
+  <nav class="menu-bar">
+    <div class="menu-inner">
+      <button class="menu-toggle" onclick="toggleMenu()">☰ Menu</button>
+      <div class="menu-links">
+        <a href="index.html">🏠 Home</a>
+        <a href="all report.html" id="menu-reports-tab" style="display: none;">📊 All Reports</a>
+        <a href="viewreport.html" id="menu-my-report-tab" style="display: none;">📄 My Reports</a>
+        <a href="exampage.html">📝 School Mark Entry</a>
+        <a href="admin.html" id="menu-admin-tab" style="display: none;">⚙️ Admin Panel</a>
+        <a href="helpdesk.html" class="active">💬 Help Desk</a>
+        <a href="index.html" class="signout">Sign Out ⎋</a>
       </div>
     </div>
+  </nav>
 
-    <div class="faq-item">
-      <div class="faq-question">How do I promote students to the next class?</div>
-      <div class="faq-answer">
-        <p>Use the "Promote" button on the student list page to move students to the next class for the new academic year.</p>
-      </div>
-    </div>
-
-    <div class="faq-item">
-      <div class="faq-question">How to contact technical support?</div>
-      <div class="faq-answer">
-        <p>Use the contact form below or email us at <a href="mailto:youngtechnology.gobi@gmail.com">youngtechnology.gobi@gmail.com</a>.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- Tutorial Section -->
-  <section class="tutorial">
-    <h2>Step-by-Step Tutorial</h2>
-    <ol>
-      <li><strong>Login:</strong> Enter your credentials to access the system.</li>
-      <li><strong>Select school Mark Entry</strong> Choose the correct Class and Section,Exam type .</li>
-      <li><strong>Enter Marks:</strong> Fill marks for students and subjects.</li>
-      <li><strong>Save:</strong> Click save to store data.</li>
-      <li><strong>Review & Edit:</strong> Verify and modify entries if necessary.</li>
-    
-  </section>
-<section class="video-carousel">
-  <h2>Helpful Tutorials on YouTube</h2>
-  <div class="video-scroll-container">
-    <iframe src="https://youtube.com/shorts/Als8B4EUu38?si=7CPQusb7C_yfxQGb" title="Tutorial 1" allowfullscreen></iframe>
-   
+  <!-- Breadcrumb Actions -->
+  <div class="nav-buttons-container">
+    <button onclick="goToHome()" class="btn-nav-action">🏠 Home Dashboard</button>
+    <button onclick="goToReports()" class="btn-nav-action">📊 All Reports</button>
   </div>
-</section>
 
-<style>
-  .video-carousel {
-    margin: 40px 0;
-  }
-  .video-carousel h2 {
-    color: #007bff;
-    margin-bottom: 20px;
-    text-align: center;
-  }
-  .video-scroll-container {
-    display: flex;
-    overflow-x: auto;
-    gap: 20px;
-    padding-bottom: 10px;
-    scroll-behavior: smooth;
-  }
-  .video-scroll-container::-webkit-scrollbar {
-    height: 8px;
-  }
-  .video-scroll-container::-webkit-scrollbar-thumb {
-    background-color: #007bff;
-    border-radius: 4px;
-  }
-  iframe {
-    flex: 0 0 auto;
-    width: 320px;
-    height: 180px;
-    border-radius: 12px;
-    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
-    border: none;
-  }
+  <main class="app-container">
 
-  /* Responsive */
-  @media (max-width: 480px) {
-    iframe {
-      width: 260px;
-      height: 150px;
+    <!-- Page Hero Banner -->
+    <div class="page-hero" style="border-radius: 20px; margin-bottom: 24px;">
+      <div class="page-hero-inner">
+        <div class="page-title-group">
+          <h2>💬 Helpdesk & Academic Support Center</h2>
+          <p>Find instant answers to common questions, view walkthrough tutorials, or open a technical ticket with Young Technology.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Achievements KPI Section -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-icon blue">🚀</div>
+        <div class="kpi-data">
+          <span class="kpi-label">Completed Deployments</span>
+          <span class="kpi-value">50+</span>
+          <span class="kpi-subtext">Successful Projects</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon green">👥</div>
+        <div class="kpi-data">
+          <span class="kpi-label">Active Users</span>
+          <span class="kpi-value">5,000+</span>
+          <span class="kpi-subtext">Teachers & Staff</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon amber">⚡</div>
+        <div class="kpi-data">
+          <span class="kpi-label">Platform Uptime</span>
+          <span class="kpi-value">99.9%</span>
+          <span class="kpi-subtext">Cloud Firebase RTDB</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-icon purple">🛡️</div>
+        <div class="kpi-data">
+          <span class="kpi-label">Customer Support</span>
+          <span class="kpi-value">24 / 7</span>
+          <span class="kpi-subtext">Continuous Maintenance</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="help-layout">
+
+      <!-- FAQ Section -->
+      <section class="modern-card">
+        <h2 style="font-size: 20px; font-weight: 800; color: var(--slate-900); margin-bottom: 20px;">
+          ❓ Frequently Asked Questions
+        </h2>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <span>How do I add or save student exam marks?</span>
+            <span class="faq-icon-indicator">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>Navigate to <strong>School Mark Entry</strong> from the top menu, choose your exam type, standard, and section. Fill in scores for each subject, toggle 'AB' for absent students, and click <strong>Save Marks to Cloud</strong> or press <strong>Ctrl + S</strong>.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <span>Can I edit marks after saving?</span>
+            <span class="faq-icon-indicator">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>Yes. Re-select the same Exam Type, Class, and Section on the School Mark Entry page. The system will automatically retrieve the existing marks from the cloud. Edit any score and save again.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <span>How do I promote students to the next academic year?</span>
+            <span class="faq-icon-indicator">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>Log in as an Administrator and open the <strong>Admin Panel</strong>. Click the <strong>Promote All Students</strong> button. The wizard will archive the current 12th standard cohort to the Alumni database and increment all lower grades (6th to 7th, 7th to 8th, etc.).</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <span>How do I print or export a report card?</span>
+            <span class="faq-icon-indicator">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>Every analytical report (Class Report, Teacher Audit, Mark Comparison, Top List) includes a dedicated <strong>Print Report</strong> button formatted specifically for crisp A4 paper printing without navigation bars.</p>
+          </div>
+        </div>
+
+        <div class="faq-item">
+          <div class="faq-question">
+            <span>Who do I contact for urgent technical support?</span>
+            <span class="faq-icon-indicator">+</span>
+          </div>
+          <div class="faq-answer">
+            <p>Use the WhatsApp direct chat link or submit a ticket through the Contact Form below. Our team responds within minutes during school hours.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tutorial Walkthrough Card -->
+      <section class="modern-card">
+        <h2 style="font-size: 20px; font-weight: 800; color: var(--slate-900); margin-bottom: 16px;">
+          📚 Step-by-Step System Workflow
+        </h2>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 20px 0;">
+          <div style="background: var(--slate-50); padding: 18px; border-radius: var(--radius-md); border-left: 4px solid var(--primary-600);">
+            <div style="font-weight: 800; color: var(--primary-600); font-size: 13px;">STEP 1</div>
+            <div style="font-weight: 700; color: var(--slate-900); margin-top: 4px;">Sign In</div>
+            <div style="font-size: 13px; color: var(--slate-600); margin-top: 4px;">Enter faculty or admin credentials to start your active session.</div>
+          </div>
+
+          <div style="background: var(--slate-50); padding: 18px; border-radius: var(--radius-md); border-left: 4px solid var(--accent-indigo);">
+            <div style="font-weight: 800; color: var(--accent-indigo); font-size: 13px;">STEP 2</div>
+            <div style="font-weight: 700; color: var(--slate-900); margin-top: 4px;">Mark Entry</div>
+            <div style="font-size: 13px; color: var(--slate-600); margin-top: 4px;">Pick Exam, Standard & Section. Input subject scores with live totals.</div>
+          </div>
+
+          <div style="background: var(--slate-50); padding: 18px; border-radius: var(--radius-md); border-left: 4px solid var(--success-500);">
+            <div style="font-weight: 800; color: var(--success-500); font-size: 13px;">STEP 3</div>
+            <div style="font-weight: 700; color: var(--slate-900); margin-top: 4px;">Save & Cloud Sync</div>
+            <div style="font-size: 13px; color: var(--slate-600); margin-top: 4px;">Click Save Marks (or Ctrl+S) to write records directly to Firebase.</div>
+          </div>
+
+          <div style="background: var(--slate-50); padding: 18px; border-radius: var(--radius-md); border-left: 4px solid var(--warning-500);">
+            <div style="font-weight: 800; color: var(--warning-500); font-size: 13px;">STEP 4</div>
+            <div style="font-weight: 700; color: var(--slate-900); margin-top: 4px;">Audit & Reports</div>
+            <div style="font-size: 13px; color: var(--slate-600); margin-top: 4px;">Generate marksheet tables, comparative deltas, and print records.</div>
+          </div>
+        </div>
+
+        <!-- Video Tutorial Player -->
+        <h3 style="font-size: 16px; font-weight: 800; color: var(--slate-900); margin-top: 28px;">
+          🎥 Video Walkthrough Tutorial
+        </h3>
+        <div class="video-responsive-wrap">
+          <iframe 
+            src="https://www.youtube.com/embed/Als8B4EUu38" 
+            title="Mark Entry Software Video Walkthrough" 
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+            allowfullscreen>
+          </iframe>
+        </div>
+      </section>
+
+      <!-- Direct Contact Channels & Ticket Form -->
+      <section class="modern-card">
+        <h2 style="font-size: 20px; font-weight: 800; color: var(--slate-900); margin-bottom: 8px;">
+          ✉️ Open Support Ticket
+        </h2>
+        <p style="font-size: 14px; color: var(--slate-500); margin-bottom: 24px;">
+          Having a question or needing a feature upgrade? Submit a request to the Young Technology technical desk:
+        </p>
+
+        <form id="supportForm" onsubmit="return handleSupportSubmit(event)" style="display: flex; flex-direction: column; gap: 18px;">
+          <div class="form-group">
+            <label for="name">Your Name *</label>
+            <input type="text" id="name" name="name" placeholder="Enter your full name" required style="width: 100%;" />
+          </div>
+
+          <div class="form-group">
+            <label for="email">Email Address *</label>
+            <input type="email" id="email" name="email" placeholder="name@domain.com" required style="width: 100%;" />
+          </div>
+
+          <div class="form-group">
+            <label for="message">Issue Description / Question *</label>
+            <textarea id="message" name="message" rows="4" placeholder="Detail your issue or assistance request..." required style="width: 100%;"></textarea>
+          </div>
+
+          <button type="submit" style="align-self: flex-start; padding: 13px 28px;">
+            <span>Send Support Request ✈</span>
+          </button>
+        </form>
+
+        <div style="margin-top: 36px; padding-top: 24px; border-top: 1.5px solid var(--slate-200);">
+          <h3 style="font-size: 16px; font-weight: 800; color: var(--slate-900); margin-bottom: 14px;">
+            🌐 Direct Communications & Social Channels
+          </h3>
+          <div class="contact-channels-grid">
+            <a href="https://wa.me/918012676122?text=Hello%20Support%20Team,%20I%20need%20help%20regarding...%20Djhss%20software" target="_blank" class="channel-box">
+              <div class="channel-icon" style="background: #dcfce7; width: 36px; height: 36px; min-width: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="#16a34a">
+                  <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91C2.13 13.66 2.59 15.36 3.45 16.86L2.05 22L7.3 20.62C8.75 21.41 10.38 21.83 12.04 21.83C17.5 21.83 21.95 17.38 21.95 11.92C21.95 9.27 20.92 6.78 19.05 4.91C17.18 3.04 14.69 2 12.04 2ZM12.04 20.15C10.56 20.15 9.11 19.76 7.85 19.01L7.55 18.83L4.43 19.65L5.26 16.61L5.06 16.29C4.24 14.99 3.81 13.47 3.81 11.91C3.81 7.37 7.5 3.68 12.04 3.68C14.25 3.68 16.31 4.54 17.87 6.1C19.42 7.66 20.28 9.72 20.28 11.92C20.28 16.46 16.59 20.15 12.04 20.15ZM16.56 14.41C16.31 14.29 15.09 13.69 14.86 13.6C14.63 13.52 14.47 13.48 14.3 13.73C14.14 13.98 13.65 14.55 13.5 14.72C13.36 14.89 13.21 14.91 12.96 14.79C12.71 14.66 11.92 14.4 10.98 13.56C10.25 12.91 9.76 12.11 9.61 11.86C9.47 11.61 9.6 11.48 9.72 11.36C9.83 11.25 9.97 11.07 10.1 10.92C10.22 10.78 10.26 10.67 10.35 10.51C10.43 10.34 10.39 10.2 10.33 10.07C10.26 9.95 9.77 8.75 9.57 8.25C9.37 7.77 9.17 7.83 9.02 7.83C8.88 7.82 8.71 7.82 8.55 7.82C8.38 7.82 8.12 7.88 7.89 8.13C7.67 8.38 7.03 8.97 7.03 10.18C7.03 11.39 7.91 12.56 8.04 12.72C8.16 12.89 9.77 15.37 12.24 16.44C12.83 16.69 13.28 16.84 13.64 16.96C14.23 17.15 14.77 17.12 15.2 17.06C15.67 16.99 16.67 16.46 16.87 15.88C17.08 15.3 17.08 14.81 17.02 14.71C16.96 14.6 16.81 14.54 16.56 14.41Z"/>
+                </svg>
+              </div>
+              <span>WhatsApp Chat</span>
+            </a>
+
+            <a href="mailto:youngtechnology.gobi@gmail.com?subject=Support%20Request%20from%20Website%20DJHS" class="channel-box">
+              <div class="channel-icon" style="background: #fee2e2; width: 36px; height: 36px; min-width: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                </svg>
+              </div>
+              <span>Email Support</span>
+            </a>
+
+            <a href="https://youngtechs.in" target="_blank" class="channel-box">
+              <div class="channel-icon" style="background: #e0f2fe; width: 36px; height: 36px; min-width: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="2" y1="12" x2="22" y2="12"></line>
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+              </div>
+              <span>Young Technology</span>
+            </a>
+
+            <a href="https://www.instagram.com/young_technology_gobi" target="_blank" class="channel-box">
+              <div class="channel-icon" style="background: #fce7f3; width: 36px; height: 36px; min-width: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#db2777" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                  <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                  <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                </svg>
+              </div>
+              <span>Instagram</span>
+            </a>
+
+            <a href="https://youtube.com/@young-technology" target="_blank" class="channel-box">
+              <div class="channel-icon" style="background: #fee2e2; width: 36px; height: 36px; min-width: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="#dc2626">
+                  <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/>
+                  <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="white"/>
+                </svg>
+              </div>
+              <span>YouTube Channel</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <footer>&copy; 2025–2026 Young Technology | Diamond Jubilee Higher Secondary School Portal</footer>
+
+  <script>
+    function goToHome() { window.location.href = "index.html"; }
+    function goToReports() {
+      try {
+        const u = JSON.parse(sessionStorage.getItem('djhss_user') || 'null');
+        if (u && (u.role === 'admin' || u.role === 'super_admin')) {
+          window.location.href = "all report.html";
+          return;
+        }
+      } catch (e) {}
+      window.location.href = "viewreport.html";
     }
-  }
-</style>
-
-  <!-- Contact Support Section -->
-  <section class="contact-support">
-    <h2>Contact Support</h2>
-    <form id="supportForm" onsubmit="return handleSupportSubmit(event)">
-      <label for="name">Name *</label>
-      <input type="text" id="name" name="name" placeholder="Your full name" required />
-
-      <label for="email">Email *</label>
-      <input type="email" id="email" name="email" placeholder="Your email address" required />
-
-      <label for="message">Message / Issue *</label>
-      <textarea id="message" name="message" rows="5" placeholder="Describe your question or issue" required></textarea>
-
-      <button type="submit">Send Message</button>
-    </form>
-  </section>
-
-  <!-- Contact Details -->
-  <section class="contact-details">
-    <h3>Contact Information</h3>
-    <p><strong>Email:</strong><a href="mailto:youngtechnology.gobi@gmail.com">youngtechnology.gobi@gmail.com</a></p>
-    <p><strong>Phone:</strong> <a href="tel:+918012676122">+91 98765 43210</a></p>
-    <p><strong>Website:</strong> <a href="https://youngtechs.in" target="_blank" rel="noopener">https://youngtechs.in</a></p>
-    
-  </section>
-</div>
-
-<footer>
-  &copy; 2025 Young Technology. All rights reserved.
-</footer>
-
-<script>
-  // Initialize Firebase
-  const firebaseConfig = {
-       apiKey: "AIzaSyCeQ5M9dqhud_0WSD7P_Lry_jRTMY7ACws",
-            authDomain: "webpage-f7c87.firebaseapp.com",
-            databaseURL: "https://webpage-f7c87-default-rtdb.firebaseio.com",
-            projectId: "webpage-f7c87",
-            storageBucket: "webpage-f7c87.firebasestorage.app",
-            messagingSenderId: "270449608332",
-            appId: "1:270449608332:web:9da8a5339080801025dda9",
-            measurementId: "G-7N6TQNJN5H"
-  };
-
-  firebase.initializeApp(firebaseConfig);
-  const db = firebase.database();
-
-  // FAQ toggle functionality
-  document.querySelectorAll('.faq-question').forEach(q => {
-    q.addEventListener('click', () => {
-      const item = q.parentElement;
-      item.classList.toggle('open');
+    document.addEventListener("DOMContentLoaded", () => {
+      try {
+        const u = JSON.parse(sessionStorage.getItem('djhss_user') || 'null');
+        const isAdmin = u && (u.role === 'admin' || u.role === 'super_admin');
+        const adminTab = document.getElementById("menu-admin-tab");
+        const reportsTab = document.getElementById("menu-reports-tab");
+        const myReportTab = document.getElementById("menu-my-report-tab");
+        if (isAdmin) {
+          if (adminTab) adminTab.style.display = 'inline-flex';
+          if (reportsTab) reportsTab.style.display = 'inline-flex';
+          if (myReportTab) myReportTab.style.display = 'none';
+        } else {
+          if (adminTab) adminTab.style.display = 'none';
+          if (reportsTab) reportsTab.style.display = 'none';
+          if (myReportTab) myReportTab.style.display = 'inline-flex';
+        }
+      } catch (e) {}
     });
-  });
+    function toggleMenu() {
+      const menuLinks = document.querySelector('.menu-links');
+      if (menuLinks) menuLinks.classList.toggle('show');
+    }
 
-  // Handle contact form submit - save to Firebase
-  function handleSupportSubmit(event) {
-    event.preventDefault();
+    // Initialize Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyCeQ5M9dqhud_0WSD7P_Lry_jRTMY7ACws",
+      authDomain: "webpage-f7c87.firebaseapp.com",
+      databaseURL: "https://webpage-f7c87-default-rtdb.firebaseio.com",
+      projectId: "webpage-f7c87",
+      storageBucket: "webpage-f7c87.firebasestorage.app",
+      messagingSenderId: "270449608332",
+      appId: "1:270449608332:web:9da8a5339080801025dda9",
+      measurementId: "G-7N6TQNJN5H"
+    };
 
-    const name = event.target.name.value.trim();
-    const email = event.target.email.value.trim();
-    const message = event.target.message.value.trim();
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.database();
 
-    if (!name || !email || !message) {
-      alert('Please fill in all required fields.');
+    // FAQ Accordion Toggle
+    document.querySelectorAll('.faq-question').forEach(q => {
+      q.addEventListener('click', () => {
+        const item = q.parentElement;
+        item.classList.toggle('open');
+      });
+    });
+
+    // Handle contact form submit
+    function handleSupportSubmit(event) {
+      event.preventDefault();
+
+      const name = event.target.name.value.trim();
+      const email = event.target.email.value.trim();
+      const message = event.target.message.value.trim();
+
+      if (!name || !email || !message) {
+        alert('Please fill in all required fields.');
+        return false;
+      }
+
+      const newSupportRef = db.ref('supportRequests').push();
+      newSupportRef.set({
+        name: name,
+        email: email,
+        message: message,
+        timestamp: new Date().toISOString()
+      })
+      .then(() => {
+        alert('Thank you! Your support request has been submitted. We will contact you shortly.');
+        event.target.reset();
+      })
+      .catch(err => {
+        console.error('Error saving support request:', err);
+        alert('There was an error submitting your request. Please try again or message via WhatsApp.');
+      });
+
       return false;
     }
-
-    // Create a new support request in the DB
-    const newSupportRef = db.ref('supportRequests').push();
-    newSupportRef.set({
-      name: name,
-      email: email,
-      message: message,
-      timestamp: new Date().toISOString()
-    })
-    .then(() => {
-      alert('Thank you for contacting support! We will get back to you soon.');
-      event.target.reset();
-    })
-    .catch(err => {
-      console.error('Error saving support request:', err);
-      alert('Sorry, there was an error submitting your request. Please try again later.');
-    });
-
-    return false;
-  }
-</script>
+  </script>
 
 </body>
 </html>

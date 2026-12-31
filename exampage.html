@@ -1,552 +1,1197 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Mark Entry</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <!-- Include jsPDF and AutoTable -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.13/jspdf.plugin.autotable.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.11/jspdf.plugin.autotable.min.js"></script>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Mark Entry | DJHSS</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
 
+  <!-- Core Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.13/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/7.3.0/docx.min.js"></script>
 
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
 
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <!-- Fonts & Styles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="index.css?v=20261231m">
+  <link rel="stylesheet" href="exampage.css">
 
+  <script src="teachersname.js"></script>
+  <script src="studentsname.js"></script>
+  <script src="core-db.js?v=20261231m"></script>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/docx/7.3.0/docx.min.js"></script>
+  <style>
+    .mark-control-bar {
+      background: white;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 22px 28px;
+      margin: 20px auto 20px auto;
+      max-width: 1280px;
+      width: 95%;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+      justify-content: flex-start;
+    }
 
-    <link rel="icon" href="favicon.ico" type="image/x-icon">
-    <link rel="icon" sizes="16x16" href="favicon-16x16.png">
-    <link rel="icon" sizes="32x32" href="favicon-32x32.png">
-    <link rel="icon" sizes="192x192" href="android-chrome-192x192.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    .mark-control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
 
-<link rel="manifest" href="/site.webmanifest">
+    .mark-control-group label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--slate-600);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
 
+    .mark-control-group select {
+      min-width: 170px;
+    }
 
- <!-- == MAIN STYLE == -->
+    /* Status Banner */
+    #year-locked-banner {
+      display: none;
+      background: #fef3c7;
+      border: 1.5px solid #fde68a;
+      color: #92400e;
+      padding: 12px 20px;
+      border-radius: 12px;
+      margin: 0 auto 20px auto;
+      max-width: 1280px;
+      width: 95%;
+      font-weight: 700;
+      font-size: 13.5px;
+      text-align: center;
+      box-shadow: var(--shadow-xs);
+    }
 
+    /* Student search box */
+    #search-box-wrap {
+      display: none;
+      margin: 0 auto 20px auto;
+      max-width: 1280px;
+      width: 95%;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
 
- <!-- <link rel="stylesheet" href="index.css"> -->
- <link rel="stylesheet" href="exampage.css">
+    #studentSearch {
+      padding: 10px 16px;
+      border: 1.5px solid var(--slate-300);
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      width: 100%;
+      max-width: 320px;
+      background: var(--white);
+    }
 
+    .absent-toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--slate-500);
+      background: var(--slate-100);
+      padding: 3px 6px;
+      border-radius: 6px;
+      margin-left: 4px;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.2s;
+    }
 
-   
-    <!-- ==FIREBASE CONFIGURATION == -->
-    <script>
+    .absent-toggle-pill:hover {
+      background: var(--danger-100);
+      color: var(--danger-600);
+    }
 
-const firebaseConfig = {
-    apiKey: "AIzaSyCeQ5M9dqhud_0WSD7P_Lry_jRTMY7ACws",
-    authDomain: "webpage-f7c87.firebaseapp.com",
-    databaseURL: "https://webpage-f7c87-default-rtdb.firebaseio.com",
-    projectId: "webpage-f7c87",
-    storageBucket: "webpage-f7c87.firebasestorage.app",
-    messagingSenderId: "270449608332",
-    appId: "1:270449608332:web:9da8a5339080801025dda9",
-    measurementId: "G-7N6TQNJN5H"
-  };
-  firebase.initializeApp(firebaseConfig);
-  const database = firebase.database();
-    </script>
+    .absent-toggle-pill input[type="checkbox"] {
+      margin: 0;
+      cursor: pointer;
+    }
 
-  </head>
+    .floating-save-container {
+      position: sticky;
+      bottom: 24px;
+      display: flex;
+      justify-content: center;
+      z-index: 90;
+      pointer-events: none;
+      margin-top: 24px;
+    }
 
+    .floating-save-inner {
+      pointer-events: auto;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      padding: 12px 24px;
+      border-radius: 9999px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
 
+    .floating-save-inner button {
+      margin: 0;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+    }
 
- 
-   
+    .keyboard-hint {
+      color: var(--slate-300);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .read-only-cell {
+      background: #f8fafc;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
+    .badge-scope-info {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+  </style>
 </head>
+
 <body>
-<!-- Navbar -->
 
-<div class="navbar">
-    <h1>Student  Management System</h1>
-    <h1>DJHSS-GOBI</h1>
-</div>
-<div class="menu-bar">
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand-wrapper">
+        <div class="brand-emblem">📝</div>
+        <div class="brand-info">
+          <h1>DJHSS - GOBI</h1>
+          <div class="sub-title">Student Examination Mark Entry Portal</div>
+        </div>
+      </a>
 
-    <button class="menu-toggle" onclick="toggleMenu()">☰ Menu</button>
-    <div class="menu-links">
-        <a href="index.html">Home</a>
-        <a href="all report.html">📊 Reports</a>
-        <a href="exampage.html">📝 School Mark Entry</a>
-    
+      <div class="navbar-badge" id="user-role-badge">
+        <span class="status-dot"></span>
+        <span id="role-display-text">Authenticating...</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Secondary Navigation Bar -->
+  <nav class="menu-bar">
+    <div class="menu-inner">
+      <button class="menu-toggle" onclick="toggleMenu()">☰ Menu</button>
+      <div class="menu-links">
+        <a href="index.html">🏠 Home</a>
+        <a href="all report.html" id="menu-reports-tab" style="display: none;">📊 All Reports</a>
+        <a href="viewreport.html" id="menu-my-report-tab" style="display: none;">📄 My Reports</a>
+        <a href="exampage.html" class="active">📝 School Mark Entry</a>
+        <a href="admin.html" id="menu-admin-tab" style="display: none;">⚙️ Admin Panel</a>
         <a href="helpdesk.html">💬 Help Desk</a>
-        <a href="index.html" style="color: #fff; background-color: #28a745; padding: 10px 20px; border-radius: 5px;">SIGN OUT</a>
+        <a href="javascript:void(0)" onclick="DJHSS.logout()" class="signout">Sign Out ⎋</a>
+      </div>
     </div>
-</div>
+  </nav>
 
-
-
-<script>
-
-
-function toggleMenu() {
-    const menuLinks = document.querySelector('.menu-links');
-    menuLinks.classList.toggle('show');
-}
-
-</script>
-    <br><br>
-
-
-
-
-
-
-
-
-
-  
-    
-
-    
-  <div id="aa" >
-
-    <label for="exam-type">Select Exam Type:</label>
-    <select id="exam-type">
-      <option >Select</option>
-      <option value="1st-Midterm">1st-Midterm</option>
-      <option value="QUATERLY">QUATERLY</option>
-      <option value="2nd Midterm">2nd Midterm</option>
-      <option value="HALFYEARLY">HALFYEARLY</option>
-      <option value="REVISION-1">REVISION-1</option>
-      <option value="REVISION-2">REVISION-2</option>
-      <option value="REVISION-3">REVISION-3</option>
-      <option value="ANNUAL EXAM">ANNUAL EXAM</option>
-         <option value="TEST1">TEST 1</option>
-       <option value="TEST2">TEST 2</option>
-        <option value="TEST3">TEST 2</option>
-    </select>
-
-    <label>Class:</label>
-    <select id="class-select">
-      <option value="">Select Class</option>
-      <option value="6">6th Standard</option>
-      <option value="7">7th Standard</option>
-      <option value="8">8th Standard</option>
-      <option value="9">9th Standard</option>
-      <option value="10">10th Standard</option>
-      <option value="11">11th Standard</option>
-      <option value="12">12th Standard</option>
-    </select>
-    <label>Section:</label>
-    <select id="section-select" style="display: none;">
-      <option value="">Select Section</option>
-      <option value="A">A</option>
-      <option value="A1">A1</option>
-      <option value="B">B</option>
-      <option value="C">C</option>
-      <option value="D">D</option>
-      <option value="E">E</option>
-      <option value="F">F</option>
-    </select>
-   
-   
-
-
+  <!-- Breadcrumb Actions -->
+  <div class="nav-buttons-container">
+    <a href="all report.html" id="btn-back-reports" class="btn-nav-action" style="display: none;">← Back to All Reports</a>
+    <a href="viewreport.html" id="btn-my-report" class="btn-nav-action" style="display: none;">📄 My Class &amp; Subject Report</a>
+    <a href="index.html" class="btn-nav-action">🏠 Home Dashboard</a>
+    <span id="active-session-chip" style="margin-left: auto; font-size: 13px; font-weight: 700; color: var(--primary-700); background: var(--primary-50); padding: 6px 14px; border-radius: 9999px; border: 1px solid var(--primary-200);">
+      📅 Active Session: 2025–2026
+    </span>
   </div>
 
-  <div id="info-div">
-    <div><span class="info-label">Class:</span> <span id="display-class"></span></div>
-    <div><span class="info-label">Section:</span> <span id="display-section"></span></div>
-    <div><span class="info-label">Subject:</span> <span id="display-subject"></span></div>
-    <div><span class="info-label">Class Teacher:</span> <span id="display-teacher"></span></div>
-  </div>
-  
- <div id="student-list-container"></div>
-  <br><br>
-  <button id="submit-button">Submit</button>
+  <main class="app-container">
 
-
-
-
-
-  <br><br>
-  
-  
-  <div id="result"></div>
-  <div id="report-container"></div>
+    <!-- Hero Title -->
+    <div class="page-hero" style="border-radius: 20px; margin-bottom: 24px;">
+      <div class="page-hero-inner">
+        <div class="page-title-group">
+          <h2>📝 School Mark Ledger Entry</h2>
+          <p>Academic year scoped marksheet entry with role-based subject access, live total computation, and cloud ledger persistence.</p>
+        </div>
+      </div>
     </div>
-    <script>
-        function adjustElementWidth() {
-          const elements = document.querySelectorAll(" #student-list-container, #result, #report-container");
-        
-          elements.forEach(element => {
-            if (window.innerWidth > 1024) {
-              element.style.width = '60%';
-            } else if (window.innerWidth <= 1024 && window.innerWidth > 768) {
-              element.style.width = '80%';
-            } else if (window.innerWidth <= 768 && window.innerWidth > 480) {
-              element.style.width = '90%';
-            } else {
-              element.style.width = '95%';
-            }
-          });
-        }
-        
-        // Adjust on load and resize
-        window.onload = adjustElementWidth;
-        window.onresize = adjustElementWidth;
-        </script>
-        
-  <!-- ==CONSTANT SELETION == -->
+
+    <!-- Closed/Archived Year Locked Banner -->
+    <div id="year-locked-banner">
+      🔒 This Academic Year is Closed / Archived. Marks are locked in Read-Only mode.
+    </div>
+
+    <!-- Filter & Selection Bar -->
+    <div id="aa" class="mark-control-bar">
+
+      <!-- Academic Year Selector -->
+      <div class="mark-control-group">
+        <label for="academic-year-select">Academic Year:</label>
+        <select id="academic-year-select">
+          <option value="">Loading Sessions...</option>
+        </select>
+      </div>
+
+      <!-- Exam Type -->
+      <div class="mark-control-group">
+        <label for="exam-type">Select Exam Type:</label>
+        <select id="exam-type">
+          <option value="">Select Exam</option>
+          <option value="1st-Midterm">1st-Midterm</option>
+          <option value="QUATERLY">QUATERLY</option>
+          <option value="2nd Midterm">2nd Midterm</option>
+          <option value="HALFYEARLY">HALFYEARLY</option>
+          <option value="REVISION-1">REVISION-1</option>
+          <option value="REVISION-2">REVISION-2</option>
+          <option value="REVISION-3">REVISION-3</option>
+          <option value="ANNUAL EXAM">ANNUAL EXAM</option>
+          <option value="TEST1">TEST 1</option>
+          <option value="TEST2">TEST 2</option>
+          <option value="TEST3">TEST 3</option>
+        </select>
+      </div>
+
+      <!-- Standard / Class -->
+      <div class="mark-control-group">
+        <label for="class-select">Select Standard:</label>
+        <select id="class-select">
+          <option value="">Select Class</option>
+          <option value="6">6th Standard</option>
+          <option value="7">7th Standard</option>
+          <option value="8">8th Standard</option>
+          <option value="9">9th Standard</option>
+          <option value="10">10th Standard</option>
+          <option value="11">11th Standard</option>
+          <option value="12">12th Standard</option>
+        </select>
+      </div>
+
+      <!-- Section -->
+      <div class="mark-control-group">
+        <label for="section-select">Select Section:</label>
+        <select id="section-select" style="display: none;">
+          <option value="">Select Section</option>
+          <option value="A">Section A</option>
+          <option value="A1">Section A1</option>
+          <option value="B">Section B</option>
+          <option value="C">Section C</option>
+          <option value="D">Section D</option>
+          <option value="E">Section E</option>
+          <option value="F">Section F</option>
+        </select>
+      </div>
+
+    </div>
+
+    <!-- Info Chips Section -->
+    <div id="info-div">
+      <div><span class="info-label">Standard:</span> <span id="display-class">-</span></div>
+      <div><span class="info-label">Section:</span> <span id="display-section">-</span></div>
+      <div><span class="info-label">Class Teacher:</span> <span id="display-teacher">Not Assigned</span></div>
+      <div id="permission-chip-wrap" style="margin-left: auto;"></div>
+      <div id="add-student-btn-wrap" style="display: none; margin-left: 10px;">
+        <button class="btn-primary" onclick="openAddStudentModal()" style="margin: 0; padding: 8px 14px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; box-shadow: var(--shadow-xs);">
+          ➕ Add Student to Class
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick Search Helper -->
+    <div id="search-box-wrap">
+      <input type="text" id="studentSearch" placeholder="🔍 Search student name..." onkeyup="filterStudentList()" />
+      <span style="font-size: 13px; color: var(--slate-500); font-weight: 600;" id="student-count-badge"></span>
+    </div>
+
+    <!-- Student Table Container -->
+    <div id="student-list-container" class="table-responsive-wrapper"></div>
+
+    <!-- Floating / Sticky Save Action Bar -->
+    <div class="floating-save-container" id="save-bar" style="display: none;">
+      <div class="floating-save-inner">
+        <span class="keyboard-hint">💡 Press <strong>Ctrl + S</strong> to save</span>
+        <button id="submit-button">
+          <span>💾 Save Marks to Cloud</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="result"></div>
+    <div id="report-container"></div>
+
+  </main>
+
+  <!-- Popup message toast container -->
+  <div id="popup-message" class="hidden" style="position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; padding: 12px 20px; border-radius: 12px; font-weight: 700; font-size: 14px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.24); max-width: calc(100% - 28px); text-align: center; transition: all 0.25s ease;"></div>
+
+  <!-- Marks Saved Confirmation Popup Modal -->
+  <div id="savedConfirmModal" class="modal" style="z-index: 10000;" onclick="if(event.target===this) closeSavedConfirmModal()">
+    <div class="modal-content" style="max-width: 390px; text-align: center; border-radius: 20px; padding: 28px 24px;">
+      <div id="saved-confirm-icon" style="width: 60px; height: 60px; border-radius: 999px; background: #d1fae5; color: #059669; font-size: 30px; display: flex; align-items: center; justify-content: center; margin: 0 auto 14px auto;">✅</div>
+      <h3 id="saved-confirm-title" style="margin: 0 0 8px 0; font-size: 20px; font-weight: 800; color: var(--slate-900);">Marks Saved!</h3>
+      <p id="saved-confirm-details" style="margin: 0 0 20px 0; font-size: 14px; color: var(--slate-600); line-height: 1.5;"></p>
+      <button type="button" onclick="closeSavedConfirmModal()" class="btn-primary" style="min-width: 140px; margin: 0 auto;">OK</button>
+    </div>
+  </div>
+
+  <!-- Quick Add Student Modal for Class Teacher / Admin -->
+  <div id="addStudentModal" class="modal">
+    <div class="modal-content" style="max-width: 440px; text-align: left;">
+      <h3 style="margin-top: 0; font-size: 18px; font-weight: 800; color: var(--slate-900);">
+        ➕ Add Student to Class
+      </h3>
+      <p style="font-size: 13px; color: var(--slate-500); margin-bottom: 16px;">
+        Enrol a student into <strong id="modal-class-sec-label">this section</strong>.
+        <br><span style="font-size: 11.5px; color: var(--primary-700); font-weight: 600; display: block; margin-top: 4px;">ℹ️ Before the 1st exam marks are entered, names are sorted alphabetically (A–Z). Once marks have been entered, newly added students are appended to the very end of the class.</span>
+      </p>
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <div class="form-group">
+          <label for="new-student-name" style="font-size: 12px; font-weight: 700; color: var(--slate-600); text-transform: uppercase;">Student Full Name *</label>
+          <input type="text" id="new-student-name" placeholder="Enter student name (e.g. S. PRAVEEN)" style="width: 100%; text-transform: uppercase; padding: 11px 14px; border: 1.5px solid var(--slate-300); border-radius: var(--radius-md); font-size: 14px;">
+        </div>
+        <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px;">
+          <button class="btn-secondary" onclick="closeAddStudentModal()" style="margin: 0; padding: 9px 16px;">Cancel</button>
+          <button class="btn-primary" onclick="handleAddStudentSubmit()" style="margin: 0; padding: 9px 18px;">Confirm Enrolment</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer>&copy; 2025–2026 YOUNG TECHNOLOGY | Diamond Jubilee Higher Secondary School Portal</footer>
+
   <script>
- 
+    let currentUser = null;
+    let currentAcademicYearId = 'AY_2025_2026';
+    let currentYearStatus = 'Active';
+    let teacherPermissions = { subjectAssignments: [], classTeacherOf: [] };
+    let currentEnrolments = [];
 
     const classSelect = document.getElementById("class-select");
     const sectionSelect = document.getElementById("section-select");
-    const subjectSelect = document.getElementById("subject-select");
-    
+    const yearSelect = document.getElementById("academic-year-select");
+    const examSelect = document.getElementById("exam-type");
     const displayClass = document.getElementById("display-class");
     const displaySection = document.getElementById("display-section");
-    const displaySubject = document.getElementById("display-subject");
     const displayTeacher = document.getElementById("display-teacher");
     const infoDiv = document.getElementById("info-div");
-    const resultDiv = document.getElementById("result");
-    const reportContainer = document.getElementById("report-container");
+    const saveBar = document.getElementById("save-bar");
+    const searchBoxWrap = document.getElementById("search-box-wrap");
+    const yearLockedBanner = document.getElementById("year-locked-banner");
 
-   
+    let _popupTimer = null;
+    let _savedModalTimer = null;
 
+    function showPopupMessage(msg, isSuccess) {
+      const el = document.getElementById("popup-message");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      el.style.display = "block";
+      if (isSuccess) {
+        el.style.background = "#059669";
+        el.style.color = "#ffffff";
+        el.style.border = "1px solid #047857";
+      } else {
+        el.style.background = "#dc2626";
+        el.style.color = "#ffffff";
+        el.style.border = "1px solid #b91c1c";
+      }
+      if (_popupTimer) clearTimeout(_popupTimer);
+      _popupTimer = setTimeout(() => {
+        el.style.display = "none";
+        el.classList.add("hidden");
+      }, 3600);
+    }
 
-    </script>
+    function showSavedConfirmModal(title, detailsHtml, isSuccess) {
+      const modal = document.getElementById("savedConfirmModal");
+      const icon = document.getElementById("saved-confirm-icon");
+      const titleEl = document.getElementById("saved-confirm-title");
+      const detailsEl = document.getElementById("saved-confirm-details");
+      if (!modal) {
+        showPopupMessage(title, isSuccess);
+        return;
+      }
+      icon.textContent = isSuccess ? "✅" : "❌";
+      icon.style.background = isSuccess ? "#d1fae5" : "#fee2e2";
+      icon.style.color = isSuccess ? "#059669" : "#dc2626";
+      titleEl.textContent = title;
+      detailsEl.innerHTML = detailsHtml;
+      modal.style.display = "flex";
+      if (_savedModalTimer) clearTimeout(_savedModalTimer);
+      if (isSuccess) {
+        _savedModalTimer = setTimeout(closeSavedConfirmModal, 3500);
+      }
+    }
 
+    function closeSavedConfirmModal() {
+      const modal = document.getElementById("savedConfirmModal");
+      if (modal) modal.style.display = "none";
+      if (_savedModalTimer) {
+        clearTimeout(_savedModalTimer);
+        _savedModalTimer = null;
+      }
+    }
 
+    function toggleMenu() {
+      const menuLinks = document.querySelector('.menu-links');
+      if (menuLinks) menuLinks.classList.toggle('show');
+    }
 
-<!-- Teachers name and students name Include -->
-  <script src="teachersname.js"></script>
-  <script src="studentsname.js"></script>
+    // Initialize Page & DB
+    document.addEventListener("DOMContentLoaded", () => {
+      DJHSS.init().then(() => {
+        currentUser = DJHSS.getCurrentUser();
+        if (!currentUser) {
+          // If not logged in, redirect to login
+          window.location.href = "index.html";
+          return;
+        }
 
+        // Setup Header Badge
+        const roleText = document.getElementById("role-display-text");
+        const adminTab = document.getElementById("menu-admin-tab");
+        const reportsTab = document.getElementById("menu-reports-tab");
+        const myReportTab = document.getElementById("menu-my-report-tab");
+        const backReportsBtn = document.getElementById("btn-back-reports");
+        const myReportBtn = document.getElementById("btn-my-report");
+        const isAdmin = DJHSS.isAdmin();
 
-<!-- == MAIN SCRIPT == -->
+        if (isAdmin) {
+          roleText.textContent = `${currentUser.displayName} (Admin)`;
+          if (adminTab) adminTab.style.display = 'inline-flex';
+          if (reportsTab) reportsTab.style.display = 'inline-flex';
+          if (backReportsBtn) backReportsBtn.style.display = 'inline-flex';
+          if (myReportTab) myReportTab.style.display = 'none';
+          if (myReportBtn) myReportBtn.style.display = 'none';
+        } else {
+          roleText.textContent = `${currentUser.displayName} (Faculty)`;
+          if (adminTab) adminTab.style.display = 'none';
+          if (reportsTab) reportsTab.style.display = 'none';
+          if (backReportsBtn) backReportsBtn.style.display = 'none';
+          if (myReportTab) myReportTab.style.display = 'inline-flex';
+          if (myReportBtn) myReportBtn.style.display = 'inline-flex';
+        }
 
-  <script>
+        // Load Academic Years
+        loadAcademicYears().then(() => {
+          // Check URL query parameters (e.g. from index dashboard click)
+          applyUrlParams();
+        });
+      });
+    });
+
+    // Load Academic Years into selector
+    function loadAcademicYears() {
+      return DJHSS.getAcademicYears().then(years => {
+        yearSelect.innerHTML = '';
+        years.forEach(y => {
+          const opt = document.createElement("option");
+          opt.value = y.id;
+          opt.textContent = `${y.year} (${y.status})`;
+          if (y.status === 'Active' || y.isCurrent) {
+            opt.selected = true;
+            currentAcademicYearId = y.id;
+            currentYearStatus = y.status;
+            document.getElementById("active-session-chip").textContent = `📅 Session: ${y.year}`;
+          }
+          yearSelect.appendChild(opt);
+        });
+
+        checkYearLockStatus();
+        return loadTeacherPermissions();
+      });
+    }
+
+    // Check if selected academic year is locked
+    function checkYearLockStatus() {
+      const isLocked = currentYearStatus === 'Closed' || currentYearStatus === 'Archived';
+      if (isLocked) {
+        yearLockedBanner.style.display = 'block';
+        yearLockedBanner.textContent = `🔒 The Academic Year "${yearSelect.options[yearSelect.selectedIndex]?.text || ''}" is ${currentYearStatus}. Marks are locked in Read-Only mode.`;
+        if (saveBar) saveBar.style.display = 'none';
+      } else {
+        yearLockedBanner.style.display = 'none';
+      }
+      return isLocked;
+    }
+
+    // Academic Year Changed
+    yearSelect.addEventListener("change", (e) => {
+      currentAcademicYearId = e.target.value;
+      const selectedOption = e.target.options[e.target.selectedIndex];
+      const text = selectedOption.textContent;
+      currentYearStatus = text.includes('Closed') ? 'Closed' : text.includes('Archived') ? 'Archived' : text.includes('Draft') ? 'Draft' : 'Active';
+
+      document.getElementById("active-session-chip").textContent = `📅 Session: ${text.split(' ')[0]}`;
+      checkYearLockStatus();
+
+      loadTeacherPermissions().then(() => {
+        if (classSelect.value && sectionSelect.value) {
+          renderStudentMarksTable();
+        }
+      });
+    });
+
+    // Load Teacher Permissions based on active year
+    function loadTeacherPermissions() {
+      if (DJHSS.isAdmin()) {
+        populateAllClasses();
+        return Promise.resolve();
+      }
+
+      return DJHSS.getTeacherPermittedAssignments(currentAcademicYearId, currentUser.displayName).then(perms => {
+        teacherPermissions = perms;
+        populateTeacherPermittedClasses();
+      });
+    }
+
+    // For Admin: Populate all classes 6-12
+    function populateAllClasses() {
+      classSelect.innerHTML = '<option value="">Select Class</option>';
+      for (let c = 6; c <= 12; c++) {
+        classSelect.innerHTML += `<option value="${c}">${c}th Standard</option>`;
+      }
+    }
+
+    // For Teacher: Restrict to assigned classes
+    function populateTeacherPermittedClasses() {
+      const permittedClasses = new Set();
+      (teacherPermissions.subjectAssignments || []).forEach(a => permittedClasses.add(a.classNum));
+      (teacherPermissions.classTeacherOf || []).forEach(ct => permittedClasses.add(ct.classNum));
+
+      classSelect.innerHTML = '<option value="">Select Class</option>';
+
+      if (permittedClasses.size === 0) {
+        classSelect.innerHTML = '<option value="">No Classes Assigned</option>';
+        sectionSelect.style.display = 'none';
+        return;
+      }
+
+      Array.from(permittedClasses).sort((a, b) => a - b).forEach(c => {
+        classSelect.innerHTML += `<option value="${c}">${c}th Standard</option>`;
+      });
+    }
+
+    // Class Select Event
     classSelect.addEventListener("change", (e) => {
-    const selectedClass = parseInt(e.target.value);
-    sectionSelect.style.display = "inline";
-
-    let subjects;
-    if (selectedClass <= 10) {
-      subjects = ["TAMIL", "ENGLISH", "MATHS", "SCIENCE", "SOCIAL SCIENCE"];
-    } else if (selectedClass >= 11) {
-        if (selectedSection === 'A') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "BIOLOGY"];
-        }  if (selectedSection === 'A1') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS","PHYSICS", "CHEMISTRY", "COMPUTER_SCIENCE" ];
-        } if (selectedSection === 'B') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "COMPUTER_SCIENCE"];
-        } if (selectedSection === 'C') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "BIOLOGY"];
-        } if (selectedSection === 'D') {
-            subjects = ["TAMIL", "ENGLISH",  "HISTORY","ECONOMICS", "COMMERCE", "ACCOUNTS"];
-        } if (selectedSection === 'E') {
-            subjects = ["TAMIL", "ENGLISH", "ECONOMICS", "COMMERCE", "ACCOUNTS", "COMPUTER_APPLICATION"];
-        } if (selectedSection === 'F') {
-            subjects = ["TAMIL", "ENGLISH", "BIOLOGY","AGRI", "AGRI_PRACTICLE",  "EMPS"];
-        }
-     }
-    subjectSelect.innerHTML = '<option value="">Select Subject</option>';
-    subjects.forEach(subject => {
-        const option = document.createElement("option");
-        option.value = subject;
-        option.textContent = subject;
-        subjectSelect.appendChild(option);
+      const selectedClass = parseInt(e.target.value);
+      if (selectedClass) {
+        populateSectionsForClass(selectedClass);
+        sectionSelect.style.display = "inline-block";
+      } else {
+        sectionSelect.style.display = "none";
+        sectionSelect.value = "";
+        clearTable();
+      }
     });
 
-    clearPreviousResults();
-});
+    // Populate sections based on role & class
+    function populateSectionsForClass(selectedClass) {
+      sectionSelect.innerHTML = '<option value="">Select Section</option>';
 
-sectionSelect.addEventListener("change", (e) => {
-    const selectedClass = parseInt(classSelect.value);
-    const selectedSection = e.target.value;
+      if (DJHSS.isAdmin()) {
+        ['A', 'A1', 'B', 'C', 'D', 'E', 'F'].forEach(sec => {
+          sectionSelect.innerHTML += `<option value="${sec}">Section ${sec}</option>`;
+        });
+      } else {
+        const permittedSections = new Set();
+        (teacherPermissions.subjectAssignments || []).forEach(a => {
+          if (a.classNum === selectedClass) permittedSections.add(a.section);
+        });
+        (teacherPermissions.classTeacherOf || []).forEach(ct => {
+          if (ct.classNum === selectedClass) permittedSections.add(ct.section);
+        });
 
-    const selectedStudents = students[selectedClass][selectedSection] || [];
-    document.getElementById("student-list-container").innerHTML = ""; // Clear previous data
+        Array.from(permittedSections).sort().forEach(sec => {
+          sectionSelect.innerHTML += `<option value="${sec}">Section ${sec}</option>`;
+        });
+      }
+    }
 
-    const studentListTable = document.createElement("table");
+    // Section Select Event
+    sectionSelect.addEventListener("change", () => {
+      renderStudentMarksTable();
+    });
 
-    let subjects;
-   
-    
-    if (selectedClass <= 10) {
-      subjects = ["TAMIL", "ENGLISH", "MATHS", "SCIENCE", "SOCIAL SCIENCE"];
-    } else if (selectedClass >= 11) {
-        if (selectedSection === 'A') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "BIOLOGY"];
-        }  if (selectedSection === 'A1') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS","PHYSICS", "CHEMISTRY", "COMPUTER_SCIENCE" ];
-        } if (selectedSection === 'B') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "COMPUTER_SCIENCE"];
-        } if (selectedSection === 'C') {
-            subjects = ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "BIOLOGY"];
-        } if (selectedSection === 'D') {
-            subjects = ["TAMIL", "ENGLISH",  "HISTORY","ECONOMICS", "COMMERCE", "ACCOUNTS"];
-        } if (selectedSection === 'E') {
-            subjects = ["TAMIL", "ENGLISH", "ECONOMICS", "COMMERCE", "ACCOUNTS", "COMPUTER_APPLICATION"];
-        } if (selectedSection === 'F') {
-            subjects = ["TAMIL", "ENGLISH", "BIOLOGY","AGRI", "AGRI_PRACTICLE",  "EMPS"];
+    // Exam Type Change
+    examSelect.addEventListener("change", () => {
+      if (classSelect.value && sectionSelect.value) {
+        fetchStudentMarks();
+      }
+    });
+
+    function clearTable() {
+      document.getElementById("student-list-container").innerHTML = "";
+      infoDiv.style.visibility = "hidden";
+      saveBar.style.display = "none";
+      searchBoxWrap.style.display = "none";
+    }
+
+    // Render Student Marks Table
+    function renderStudentMarksTable() {
+      const selectedClass = parseInt(classSelect.value);
+      const selectedSection = sectionSelect.value;
+
+      if (!selectedClass || !selectedSection) {
+        clearTable();
+        return;
+      }
+
+      displayClass.textContent = `${selectedClass}th Standard`;
+      displaySection.textContent = `Section ${selectedSection}`;
+      infoDiv.style.visibility = "visible";
+
+      // Display Role Permission Status Chip
+      const permChipWrap = document.getElementById("permission-chip-wrap");
+      const addStudentBtnWrap = document.getElementById("add-student-btn-wrap");
+      const isAdmin = DJHSS.isAdmin();
+      const isClassTeacher = (teacherPermissions.classTeacherOf || []).some(
+        ct => ct.classNum === selectedClass && ct.section === selectedSection
+      );
+
+      // Only Admin or the Class Teacher of this specific class-section can add students
+      if (isAdmin) {
+        permChipWrap.innerHTML = `<span class="badge-scope-info" style="background:#e0f2fe; color:#0369a1;">👑 Administrator (All Subjects Editable)</span>`;
+        if (addStudentBtnWrap) addStudentBtnWrap.style.display = "inline-block";
+      } else if (isClassTeacher) {
+        permChipWrap.innerHTML = `<span class="badge-scope-info" style="background:#ecfdf5; color:#047857;">⭐ Class Teacher of ${selectedClass}th '${selectedSection}' (All Subjects Editable)</span>`;
+        if (addStudentBtnWrap) addStudentBtnWrap.style.display = "inline-block";
+      } else {
+        permChipWrap.innerHTML = `<span class="badge-scope-info" style="background:#fef3c7; color:#b45309;">📖 Subject Teacher Mark Entry</span>`;
+        if (addStudentBtnWrap) addStudentBtnWrap.style.display = "none";
+      }
+
+      // Fetch teacher assignments for this class & section
+      DJHSS.getTeacherAssignments(currentAcademicYearId).then(allAssignments => {
+        const classAssignments = (allAssignments[selectedClass] && allAssignments[selectedClass][selectedSection]) || {};
+        const classTeacherName = classAssignments.CLASS_TEACHER || (teacherNames[selectedClass] && teacherNames[selectedClass][selectedSection] && teacherNames[selectedClass][selectedSection].CLASS_TEACHER) || "Not Assigned";
+        displayTeacher.textContent = classTeacherName;
+
+        // Fetch Enrolments
+        DJHSS.getEnrolments(currentAcademicYearId, selectedClass, selectedSection).then(enrolments => {
+          currentEnrolments = enrolments || [];
+          buildTableDOM(selectedClass, selectedSection, currentEnrolments, classAssignments);
+        });
+      });
+    }
+
+    // Build the Mark Entry Table
+    function buildTableDOM(selectedClass, selectedSection, studentsList, classAssignments) {
+      const studentContainer = document.getElementById("student-list-container");
+      studentContainer.innerHTML = "";
+
+      const subjects = DJHSS.getStandardSubjects(selectedClass, selectedSection);
+      const isLocked = checkYearLockStatus();
+      const isAdmin = DJHSS.isAdmin();
+      const isClassTeacher = (teacherPermissions.classTeacherOf || []).some(
+        ct => ct.classNum === selectedClass && ct.section === selectedSection
+      );
+
+      // Identify which subjects the current user is assigned to teach
+      const teacherName = (currentUser.displayName || '').trim().toUpperCase();
+      const userAssignedSubjects = new Set();
+
+      subjects.forEach(sub => {
+        const assignedTo = (classAssignments[sub] || (teacherNames[selectedClass] && teacherNames[selectedClass][selectedSection] && teacherNames[selectedClass][selectedSection][sub]) || '').trim().toUpperCase();
+        if (isAdmin || isClassTeacher || assignedTo === teacherName) {
+          userAssignedSubjects.add(sub);
         }
-     }
-    // Create the table header
-    const tableHeaderRow = document.createElement("tr");
-    const tableHeaderCells = ["Student Name", ...subjects, "Total Marks"];
-    tableHeaderCells.forEach(headerText => {
+      });
+
+      // Filter visible subject columns:
+      // Admins and Class Teachers see ALL subjects.
+      // Subject Teachers see ONLY their assigned subject(s)!
+      const visibleSubjects = [];
+      subjects.forEach((subject, origIdx) => {
+        const assignedTeacher = (classAssignments[subject] || (teacherNames[selectedClass] && teacherNames[selectedClass][selectedSection] && teacherNames[selectedClass][selectedSection][subject]) || '').trim();
+        if (isAdmin || isClassTeacher || userAssignedSubjects.has(subject)) {
+          visibleSubjects.push({
+            name: subject,
+            origIdx: origIdx,
+            teacher: assignedTeacher
+          });
+        }
+      });
+
+      // If Subject Teacher has no assigned subjects in this class
+      if (visibleSubjects.length === 0) {
+        studentContainer.innerHTML = `
+          <div style="text-align: center; padding: 40px 20px; background: white; border-radius: 16px; border: 1.5px solid var(--slate-200); margin: 24px auto; max-width: 600px;">
+            <div style="font-size: 38px; margin-bottom: 8px;">📖</div>
+            <h3 style="color: var(--slate-800); margin-bottom: 6px; font-weight: 800;">No Assigned Subjects</h3>
+            <p style="color: var(--slate-500); font-size: 14px; margin: 0;">You are not assigned to teach any subjects for <strong>${selectedClass}th Standard - Section ${selectedSection}</strong>.</p>
+          </div>
+        `;
+        searchBoxWrap.style.display = "none";
+        saveBar.style.display = "none";
+        return;
+      }
+
+      // Store visible subjects on window for saving
+      window.currentVisibleSubjects = visibleSubjects;
+      window.isFullSubjectEditor = (isAdmin || isClassTeacher);
+
+      const studentListTable = document.createElement("table");
+
+      // Table Header
+      const thead = document.createElement("thead");
+      const tableHeaderRow = document.createElement("tr");
+
+      const thRoll = document.createElement("th");
+      thRoll.textContent = "#";
+      thRoll.style.width = "48px";
+      tableHeaderRow.appendChild(thRoll);
+
+      const thName = document.createElement("th");
+      thName.textContent = "Student Name";
+      thName.style.textAlign = "left";
+      tableHeaderRow.appendChild(thName);
+
+      visibleSubjects.forEach(s => {
         const th = document.createElement("th");
-        th.textContent = headerText;
+        th.innerHTML = `
+          <div>${s.name}</div>
+          ${(isAdmin || isClassTeacher) ? `<div style="font-size: 10px; font-weight: 500; opacity: 0.85; margin-top: 2px;">${s.teacher ? '👤 ' + s.teacher : 'Unassigned'}</div>` : ''}
+        `;
         tableHeaderRow.appendChild(th);
-    });
+      });
 
+      // Total column for Class Teachers and Admins
+      if (isAdmin || isClassTeacher) {
+        const thTotal = document.createElement("th");
+        thTotal.textContent = "Total";
+        thTotal.style.width = "85px";
+        tableHeaderRow.appendChild(thTotal);
+      }
 
+      thead.appendChild(tableHeaderRow);
+      studentListTable.appendChild(thead);
 
-    studentListTable.appendChild(tableHeaderRow); // Append the header row to the table
+      // Table Body
+      const tbody = document.createElement("tbody");
 
-    // Populate student rows
-  // Populate student rows
-selectedStudents.forEach(student => {
-    const row = document.createElement("tr");
+      studentsList.forEach((student, sIdx) => {
+        const studentName = typeof student === 'string' ? student : student.name;
+        const studentStatus = (typeof student === 'object' && student.status) ? student.status : 'active';
+        const isTC = studentStatus === 'tc' || studentStatus === 'withdrawn';
 
-    // Student name cell
-    const studentCell = document.createElement("td");
-    studentCell.textContent = student;
-    row.appendChild(studentCell);
+        const row = document.createElement("tr");
+        if (isTC) row.style.opacity = '0.5';
 
-    // Input fields for subjects
-    subjects.forEach((subject, index) => {
-        const cell = document.createElement("td");
-        const input = document.createElement("input");
-        input.type = "number";
-        input.min = "0";
-        input.max = "100";
-        
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.className = "absent-checkbox"; // Add a class for easier selection later
-        checkbox.addEventListener('change', () => {
-            if (checkbox.checked) {
-                input.value = "00"; // Mark as absent
-                input.disabled = true; // Disable input if absent
+        // Roll cell (#)
+        const idxCell = document.createElement("td");
+        idxCell.textContent = sIdx + 1;
+        idxCell.style.color = "var(--slate-400)";
+        idxCell.style.fontWeight = "700";
+        row.appendChild(idxCell);
+
+        // Name cell (No Adm No!)
+        const studentCell = document.createElement("td");
+        studentCell.style.textAlign = "left";
+        studentCell.innerHTML = `
+          <span class="student-name-text">${studentName}</span>
+          ${isTC ? '<span class="badge-tag" style="background:#fee2e2; color:#b91c1c; margin-left:6px; font-size:10px;">TC</span>' : ''}
+        `;
+        row.appendChild(studentCell);
+
+        // Subject inputs for ONLY visible subjects
+        visibleSubjects.forEach(s => {
+          const cell = document.createElement("td");
+          const wrap = document.createElement("div");
+          wrap.className = "mark-input-wrap";
+
+          const canEditSubject = !isLocked && !isTC;
+
+          const input = document.createElement("input");
+          input.type = "text";
+          input.inputMode = "numeric";
+          input.pattern = "[0-9]*";
+          input.className = "mark-input";
+          input.placeholder = "-";
+          input.dataset.origIndex = s.origIdx;
+          input.dataset.subject = s.name;
+          input.style.width = "56px";
+          input.style.textAlign = "center";
+          input.style.fontSize = "15px";
+          input.style.fontWeight = "700";
+          input.style.padding = "8px 4px";
+          input.style.border = "1.5px solid var(--slate-300)";
+          input.style.borderRadius = "8px";
+
+          if (!canEditSubject) {
+            input.disabled = true;
+            input.className += " read-only-cell";
+            input.title = isLocked ? "Academic Year is closed" : "Student is TC";
+          }
+
+          input.addEventListener("input", (e) => {
+            // Keep only numbers 0-100
+            let cleanVal = e.target.value.replace(/[^0-9]/g, '');
+            if (cleanVal !== '') {
+              let num = parseInt(cleanVal, 10);
+              if (num > 100) num = 100;
+              e.target.value = num;
             } else {
-                input.disabled = false; // Enable input if not absent
-                input.value = ""; // Clear the input if the checkbox is unchecked
+              e.target.value = '';
             }
+            calculateRowTotal(row);
+          });
+
+          const pill = document.createElement("label");
+          pill.className = "absent-toggle-pill";
+          pill.title = "Mark as Absent";
+
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.className = "absent-checkbox";
+          checkbox.dataset.origIndex = s.origIdx;
+          if (!canEditSubject) checkbox.disabled = true;
+
+          checkbox.addEventListener('change', () => {
+            if (checkbox.checked) {
+              input.value = "00";
+              input.disabled = true;
+              input.style.backgroundColor = "var(--slate-100)";
+              input.style.color = "var(--slate-400)";
+            } else {
+              if (canEditSubject) input.disabled = false;
+              input.value = "";
+              input.style.backgroundColor = "";
+              input.style.color = "";
+            }
+            calculateRowTotal(row);
+          });
+
+          pill.appendChild(checkbox);
+          pill.appendChild(document.createTextNode("AB"));
+
+          wrap.appendChild(input);
+          wrap.appendChild(pill);
+          cell.appendChild(wrap);
+          row.appendChild(cell);
         });
 
-        cell.appendChild(input);
-        cell.appendChild(checkbox);
-        row.appendChild(cell);
-    });
+        // Total Cell for Class Teacher & Admin
+        if (isAdmin || isClassTeacher) {
+          const totalCell = document.createElement("td");
+          totalCell.className = "total";
+          totalCell.textContent = "0";
+          totalCell.style.fontWeight = "800";
+          totalCell.style.color = "var(--primary-700)";
+          row.appendChild(totalCell);
+        }
 
-    // Total marks cell
-    const totalCell = document.createElement("td");
-    totalCell.className = "total";
-    totalCell.textContent = "0";
-    row.appendChild(totalCell);
+        tbody.appendChild(row);
+      });
 
-    studentListTable.appendChild(row);
-});
+      studentListTable.appendChild(tbody);
+      studentContainer.appendChild(studentListTable);
 
-    document.getElementById("student-list-container").appendChild(studentListTable);
-    infoDiv.style.visibility = "hidden";
+      searchBoxWrap.style.display = "flex";
+      document.getElementById("student-count-badge").textContent = `${studentsList.length} Students Enrolled`;
 
+      if (!isLocked) {
+        saveBar.style.display = "flex";
+      } else {
+        saveBar.style.display = "none";
+      }
 
+      // Fetch saved marks if exam type is selected
+      fetchStudentMarks();
+    }
 
+    // Calculate row total dynamically
+    function calculateRowTotal(row) {
+      const inputs = row.querySelectorAll("input.mark-input");
+      const checkboxes = row.querySelectorAll(".absent-checkbox");
+      const totalCell = row.querySelector(".total");
+      if (!totalCell) return;
 
- 
-    fetchStudentMarks(selectedClass, selectedSection);
-    const teacher = teacherNames[selectedClass][selectedSection];
-    displayTeacher.textContent = teacher ? `${teacher.CLASS_TEACHER}` : "Not Assigned";
+      let sum = 0;
+      inputs.forEach((inp, idx) => {
+        const isAbsent = checkboxes[idx] && checkboxes[idx].checked;
+        if (!isAbsent) {
+          const val = parseInt(inp.value, 10);
+          if (!isNaN(val)) sum += val;
+        }
+      });
 
+      totalCell.textContent = sum;
+    }
 
-    function fetchStudentMarks(selectedClass, selectedSection) {
-    const examType = document.getElementById("exam-type").value;
-    const classRef = database.ref(`students/${selectedClass}/${selectedSection}/${examType}`);
-    
-    classRef.once('value')
-        .then(snapshot => {
-            const data = snapshot.val();
-            console.log(data); // Debug
+    // Fetch marks from Cloud scoped by Academic Year
+    function fetchStudentMarks() {
+      const examType = examSelect.value;
+      const selectedClass = parseInt(classSelect.value, 10);
+      const selectedSection = sectionSelect.value;
 
-            if (data) {
-                const rows = document.querySelectorAll("#student-list-container tr:not(:first-child)");
+      if (!examType || !selectedClass || !selectedSection) return;
 
-                rows.forEach(row => {
-                    const studentName = row.cells[0].textContent.trim();
-                    const studentData = data.find(student => student.name === studentName);
-
-                    if (studentData) {
-                        const inputs = row.querySelectorAll("input[type='number']");
-                        const checkboxes = row.querySelectorAll(".absent-checkbox");
-
-                        // Loop through each subject
-                        studentData.marks.forEach((mark, index) => {
-                            if (mark === "00") {
-                                inputs[index].value = ""; // Leave mark empty if absent
-                            } else {
-                                inputs[index].value = mark; // Set the mark
-                            }
-                        });
-
-                        studentData.absent.forEach((isAbsent, index) => {
-                            if (checkboxes[index]) {
-                                checkboxes[index].checked = !!isAbsent; // Set checkbox status
-                            }
-                        });
-
-                        // Set total
-                        const totalCell = row.querySelector(".total");
-                        if (totalCell) {
-                            totalCell.textContent = studentData.total;
-                        }
-                    }
-                });
-            }
-        })
-        .catch(error => {
-            console.error("Error fetching data: ", error);
-            alert("Error fetching data: " + error.message);
-        });
-}
-});
-
-
-
-
-
-
-function fetchStudentAbsence(selectedClass, selectedSection) {
-    const examType = document.getElementById("exam-type").value; // Get selected exam type
-    const classRef = database.ref(`students/${selectedClass}/${selectedSection}/${examType}`); // Firebase reference path for fetching data
-    
-    classRef.once('value').then(snapshot => {
-        const data = snapshot.val(); // Get the data from Firebase
-        console.log(data); // Debugging: Log the fetched data
-
-        if (data) {
-            const rows = document.querySelectorAll("#student-list-container tr:not(:first-child)"); // All student rows (excluding the header)
+      DJHSS.getExamMarks(currentAcademicYearId, selectedClass, selectedSection, examType)
+        .then(data => {
+          if (data && data.length > 0) {
+            const rows = document.querySelectorAll("#student-list-container tbody tr");
 
             rows.forEach(row => {
-                const studentName = row.cells[0].textContent.trim(); // Get student name from the table
-                const studentData = data.find(student => student.name === studentName); // Find student data by name
+              const nameEl = row.querySelector(".student-name-text");
+              if (!nameEl) return;
+              const studentName = nameEl.textContent.trim().toUpperCase();
 
-                if (studentData) {
-                    const checkboxes = row.querySelectorAll(".absent-checkbox"); // Get all checkboxes for that row (subjects)
+              const studentData = data.find(s => (s.name || '').trim().toUpperCase() === studentName);
 
-                    // Loop through each subject and its corresponding checkbox
-                    studentData.absent.forEach((isAbsent, index) => {
-                        const checkbox = checkboxes[index]; // Get the checkbox for the current subject
-                        if (checkbox) {
-                            checkbox.checked = isAbsent; // Set the checkbox based on absence (true = checked, false = unchecked)
-                        }
-                    });
-                }
+              if (studentData) {
+                const inputs = row.querySelectorAll("input.mark-input");
+                const checkboxes = row.querySelectorAll(".absent-checkbox");
+
+                inputs.forEach((input, vIdx) => {
+                  const origIdx = parseInt(input.dataset.origIndex, 10);
+                  const checkbox = checkboxes[vIdx];
+
+                  const isAbsent = studentData.absent && studentData.absent[origIdx];
+                  const mark = studentData.marks && studentData.marks[origIdx];
+
+                  if (checkbox) {
+                    checkbox.checked = !!isAbsent;
+                  }
+
+                  if (isAbsent || mark === "absent" || mark === "00") {
+                    input.value = "00";
+                    input.disabled = true;
+                    input.style.backgroundColor = "var(--slate-100)";
+                    input.style.color = "var(--slate-400)";
+                    if (checkbox) checkbox.checked = true;
+                  } else if (mark !== undefined && mark !== null && mark !== "") {
+                    input.value = mark;
+                    input.disabled = false;
+                    input.style.backgroundColor = "";
+                    input.style.color = "";
+                  } else {
+                    input.value = "";
+                    input.disabled = false;
+                    input.style.backgroundColor = "";
+                    input.style.color = "";
+                  }
+                });
+
+                calculateRowTotal(row);
+              }
             });
-        }
-    }).catch(error => {
-        console.error("Error fetching data: ", error);
-    });
-}
+            showPopupMessage(`📥 Cloud ledger synchronized for ${examType} (${yearSelect.options[yearSelect.selectedIndex]?.text.split(' ')[0]})`, true);
+          }
+        })
+        .catch(err => {
+          console.error("Error fetching marks:", err);
+        });
+    }
 
+    // Save Marks Handler
+    document.getElementById("submit-button").addEventListener("click", saveMarks);
 
+    function saveMarks() {
+      if (checkYearLockStatus()) {
+        showPopupMessage("🔒 Cannot save marks: This academic year is closed.", false);
+        return;
+      }
 
+      const examType = examSelect.value;
+      const selectedClass = parseInt(classSelect.value, 10);
+      const selectedSection = sectionSelect.value;
 
+      if (!examType) {
+        showPopupMessage("⚠️ Please select an Exam Type first!", false);
+        return;
+      }
+      if (!selectedClass || !selectedSection) {
+        showPopupMessage("⚠️ Please select Class and Section!", false);
+        return;
+      }
 
-</script>
+      const rows = document.querySelectorAll("#student-list-container tbody tr");
+      if (rows.length === 0) return;
 
-<!-- Popup message container -->
-<div id="popup-message" class="hidden"></div>
+      const isFullEditor = window.isFullSubjectEditor;
+      const visibleSubjects = window.currentVisibleSubjects || [];
+      const studentsData = [];
 
-
-
-<script>
-document.getElementById("submit-button").addEventListener("click", () => {
-    const examType = document.getElementById("exam-type").value;
-    const rows = document.querySelectorAll("#student-list-container table tr:not(:first-child)");
-    const selectedClass = parseInt(classSelect.value);
-    const selectedSection = sectionSelect.value;
-    const classRef = database.ref(`students/${selectedClass}/${selectedSection}/${examType}`);
-
-    const studentsData = [];
-
-    rows.forEach(row => {
-        const inputs = row.querySelectorAll("input[type='number']");
+      rows.forEach(row => {
+        const inputs = row.querySelectorAll("input.mark-input");
         const checkboxes = row.querySelectorAll(".absent-checkbox");
         const totalCell = row.querySelector(".total");
-        let total = 0;
-        const studentName = row.cells[0].textContent.trim();
+        const nameEl = row.querySelector(".student-name-text");
+        const studentName = nameEl ? nameEl.textContent.trim() : '';
+
         const subjectMarks = [];
         const absentState = [];
+        let rowSum = 0;
 
         inputs.forEach((input, index) => {
-            let mark = parseInt(input.value) || 0;
-            const isAbsent = checkboxes[index].checked;
+          let mark = parseInt(input.value, 10);
+          if (isNaN(mark)) mark = 0;
+          const isAbsent = checkboxes[index] && checkboxes[index].checked;
 
-            if (isAbsent) {
-                mark = 0;
-                subjectMarks.push("absent");
-                absentState.push(true);
-            } else {
-                subjectMarks.push(mark);
-                absentState.push(false);
-            }
-
-            total += mark;
+          if (isAbsent) {
+            subjectMarks.push("absent");
+            absentState.push(true);
+          } else {
+            subjectMarks.push(mark);
+            absentState.push(false);
+            rowSum += mark;
+          }
         });
 
         studentsData.push({
-            name: studentName,
-            marks: subjectMarks,
-            absent: absentState,
-            total: total
+          name: studentName,
+          marks: subjectMarks,
+          absent: absentState,
+          total: rowSum
         });
 
-        totalCell.textContent = total;
-    });
+        if (totalCell) totalCell.textContent = rowSum;
+      });
 
-    classRef.set(studentsData)
+      // Target Indices: null if full editor (Admin / Class Teacher); array of origIndices if Subject Teacher
+      const targetIndices = isFullEditor ? null : visibleSubjects.map(s => s.origIdx);
+
+      const saveBtn = document.getElementById("submit-button");
+      const origBtnHtml = saveBtn ? saveBtn.innerHTML : "";
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = "<span>⏳ Saving Marks...</span>";
+      }
+
+      // Persist through DJHSS Central Scoped Service with atomic single-subject merge
+      DJHSS.saveExamMarks(currentAcademicYearId, selectedClass, selectedSection, examType, studentsData, targetIndices)
         .then(() => {
-            showPopupMessage("✅ Marks stored successfully!", true);
+          const scopeLabel = isFullEditor ? "All Class Subjects" : visibleSubjects.map(s => s.name).join(', ');
+          const savedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          showPopupMessage(`✅ ${scopeLabel} saved successfully!`, true);
+          showSavedConfirmModal(
+            "Marks Saved Successfully!",
+            `<strong>Standard ${selectedClass} - Section ${selectedSection}</strong><br>` +
+            `Exam: <strong>${examType}</strong><br>` +
+            `Subjects: <strong>${scopeLabel}</strong><br>` +
+            `Students: <strong>${studentsData.length}</strong> &nbsp;|&nbsp; Time: <strong>${savedAt}</strong>`,
+            true
+          );
         })
-        .catch((error) => {
-            console.error("Error saving data: ", error);
-            showPopupMessage("❌ Failed to save marks!", false);
+        .catch(error => {
+          console.error("Error saving data:", error);
+          showPopupMessage("❌ Failed to save marks: " + error.message, false);
+          showSavedConfirmModal("Save Failed", error.message || "Unable to save marks to Cloud Ledger.", false);
+        })
+        .finally(() => {
+          if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = origBtnHtml;
+          }
         });
-});
-
-function showPopupMessage(message, isSuccess) {
-    const popup = document.getElementById("popup-message");
-    popup.textContent = message;
-    popup.className = isSuccess ? "popup-success" : "popup-error";
-    popup.classList.add("show");
-    popup.classList.remove("hidden");
-
-    // Hide after 3 seconds
-    setTimeout(() => {
-        popup.classList.remove("show");
-        setTimeout(() => popup.classList.add("hidden"), 400);
-    }, 3000);
-}
-</script>
-
-  <footer>&copy; 2025 YOUNG TECHNOLOGY | All rights reserved</footer>
-  <style>
-    /* ==== FOOTER ==== */
-    footer {
-      background: #0f172a;
-      color: #94a3b8;
-      text-align: center;
-      padding: 20px;
-      font-size: 14px;
-      width: 100%;
-      margin-top: auto;
     }
-  </style>
 
-</html> 
+    // Modal Add Student Logic for Class Teacher / Admin
+    function openAddStudentModal() {
+      const selectedClass = classSelect.value;
+      const selectedSection = sectionSelect.value;
+      if (!selectedClass || !selectedSection) {
+        showPopupMessage("⚠️ Please select Standard and Section first.", false);
+        return;
+      }
+      document.getElementById("modal-class-sec-label").textContent = `${selectedClass}th Standard - Section ${selectedSection}`;
+      document.getElementById("new-student-name").value = "";
+      document.getElementById("addStudentModal").style.display = "flex";
+      setTimeout(() => document.getElementById("new-student-name").focus(), 150);
+    }
 
+    function closeAddStudentModal() {
+      document.getElementById("addStudentModal").style.display = "none";
+    }
+
+    function handleAddStudentSubmit() {
+      const nameInput = document.getElementById("new-student-name");
+      const studentName = nameInput.value.trim().toUpperCase();
+      const selectedClass = parseInt(classSelect.value, 10);
+      const selectedSection = sectionSelect.value;
+
+      if (!studentName) {
+        alert("Please enter the student's full name.");
+        return;
+      }
+
+      DJHSS.addStudentToClass(currentAcademicYearId, selectedClass, selectedSection, studentName)
+        .then(res => {
+          closeAddStudentModal();
+          const info = res.appendedToEnd
+            ? `✅ "${studentName}" added to the end of the class (marks already exist for previous exams).`
+            : `✅ "${studentName}" added and sorted alphabetically (initial roll before marks).`;
+          showPopupMessage(info, true);
+          renderStudentMarksTable();
+        })
+        .catch(err => {
+          alert("Error adding student: " + err.message);
+        });
+    }
+
+    // Client-side quick filter
+    function filterStudentList() {
+      const filter = document.getElementById("studentSearch").value.toUpperCase().trim();
+      const rows = document.querySelectorAll("#student-list-container tbody tr");
+      rows.forEach(row => {
+        const nameEl = row.querySelector(".student-name-text");
+        const nameTxt = nameEl ? (nameEl.textContent || '') : '';
+        const match = nameTxt.toUpperCase().indexOf(filter) > -1;
+        row.style.display = match ? "" : "none";
+      });
+    }
+
+    // Parse URL Query Params
+    function applyUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const urlYear = params.get('year');
+      const urlClass = params.get('class');
+      const urlSec = params.get('section');
+      const urlExam = params.get('exam');
+
+      if (urlYear && yearSelect.querySelector(`option[value="${urlYear}"]`)) {
+        yearSelect.value = urlYear;
+        currentAcademicYearId = urlYear;
+      }
+
+      if (urlClass) {
+        classSelect.value = urlClass;
+        populateSectionsForClass(parseInt(urlClass));
+        sectionSelect.style.display = "inline-block";
+
+        if (urlSec) {
+          sectionSelect.value = urlSec;
+          if (urlExam) examSelect.value = urlExam;
+          renderStudentMarksTable();
+        }
+      }
+    }
+  </script>
+
+</body>
+</html>

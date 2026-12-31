@@ -1,616 +1,512 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Class Report Analysis</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
-    <link rel="stylesheet" href="index.css">
-    <link rel="stylesheet" href="nav.css">
-   <style>
-    body {
-        font-family: 'Inter', 'Segoe UI', sans-serif;
-        background-color: #f4f7fb;
-        margin: 0;
-        padding: 0;
-        color: #334155;
-        line-height: 1.6;
-        min-height: 100vh;
-        display: flex;
-        flex-direction: column;
-    }
-
-    /* Navbar */
-    .navbar {
-        background: linear-gradient(135deg, #0b1a2d, #1a365d);
-        color: white;
-        text-align: center;
-        padding: 30px 20px;
-        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-        margin-bottom: 30px;
-    }
-
-    .navbar h1 {
-        margin: 0;
-        font-size: 28px;
-        font-weight: 700;
-        letter-spacing: -0.5px;
-        color: #fff;
-    }
-
-    .nav-buttons-container {
-        margin: 20px;
-        display: flex;
-        gap: 15px;
-        justify-content: center;
-    }
-
-    .nav-buttons-container button,
-    button {
-        background: linear-gradient(135deg, #2563eb, #1d4ed8);
-        color: white;
-        padding: 12px 24px;
-        border: none;
-        border-radius: 10px;
-        font-size: 16px;
-        font-weight: 600;
-        cursor: pointer;
-        box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
-        transition: all 0.3s ease;
-    }
-
-    .nav-buttons-container button:hover,
-    button:hover {
-        background: linear-gradient(135deg, #1d4ed8, #1e40af);
-        transform: translateY(-2px);
-        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
-    }
-
-    #compare {
-        background: #ffffff;
-        padding: 30px;
-        border-radius: 16px;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-        border: 1px solid rgba(0,0,0,0.02);
-        max-width: 95%;
-        margin: 0 auto 40px auto;
-        text-align: center;
-        animation: fadeIn 0.8s ease-out forwards;
-    }
-
-    @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(20px); }
-        to { opacity: 1; transform: translateY(0); }
-    }
-
-    h1 {
-        color: #1e293b;
-        font-size: 24px;
-        font-weight: 700;
-        margin-bottom: 20px;
-    }
-
-    label {
-        font-weight: 600;
-        margin-right: 10px;
-        color: #334155;
-    }
-
-    select {
-        padding: 12px 16px;
-        font-size: 15px;
-        border-radius: 10px;
-        border: 1px solid #cbd5e1;
-        background: #f8fafc;
-        color: #334155;
-        outline: none;
-        transition: all 0.3s ease;
-        margin: 0 10px 15px 0;
-    }
-
-    select:focus {
-        border-color: #3b82f6;
-        background: #ffffff;
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-    }
-
-    /* Table styles */
-    table {
-        width: 100%;
-        border-collapse: collapse;
-        margin: 20px 0;
-        background: white;
-        border-radius: 12px;
-        overflow: hidden;
-        border: 1px solid #e2e8f0;
-    }
-
-    th, td {
-        padding: 15px 20px;
-        text-align: center;
-        border-bottom: 1px solid #e2e8f0;
-        border-right: 1px solid #e2e8f0;
-    }
-
-    th:last-child, td:last-child {
-        border-right: none;
-    }
-
-    th {
-        background: #f8fafc;
-        color: #1e293b;
-        font-weight: 600;
-        text-transform: uppercase;
-        font-size: 13px;
-        letter-spacing: 0.5px;
-    }
-
-    tr:nth-child(even) { background-color: #fbfcfd; }
-    tr:hover { background-color: #f1f5f9; }
-
-    /* Summary section */
-    #summary {
-        background: #ffffff;
-        padding: 25px;
-        margin: 20px auto;
-        border-radius: 12px;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.03);
-        border: 1px solid rgba(0,0,0,0.02);
-        text-align: left;
-        display: inline-block;
-        min-width: 300px;
-    }
-
-    #summary p {
-        margin: 10px 0;
-        font-weight: 500;
-        font-size: 16px;
-        color: #475569;
-    }
-
-    #summary p strong {
-        color: #1e293b;
-    }
-
-    h3 {
-        color: #1e293b;
-        font-size: 20px;
-        font-weight: 700;
-        margin-top: 30px;
-    }
-
-    /* Footer */
-    footer {
-        background: #0f172a;
-        color: #94a3b8;
-        text-align: center;
-        padding: 20px;
-        font-size: 14px;
-        margin-top: auto;
-    }
-
-    @media (max-width: 768px) {
-        select, button { width: 100%; margin: 5px 0; }
-        table { font-size: 14px; }
-        th, td { padding: 10px; }
-    }
-   </style>
-
-
-
-
-   <script> // firebase 
-        // Firebase configuration
-        const firebaseConfig = {
-            apiKey: "AIzaSyCeQ5M9dqhud_0WSD7P_Lry_jRTMY7ACws",
-            authDomain: "webpage-f7c87.firebaseapp.com",
-            databaseURL: "https://webpage-f7c87-default-rtdb.firebaseio.com",
-            projectId: "webpage-f7c87",
-            storageBucket: "webpage-f7c87.firebasestorage.app",
-            messagingSenderId: "270449608332",
-            appId: "1:270449608332:web:9da8a5339080801025dda9",
-            measurementId: "G-7N6TQNJN5H"
-        };
-
-        // Initialize Firebase
-        firebase.initializeApp(firebaseConfig);
-        const database = firebase.database();
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-</script>
-
-
-
-
-
-<script>
-    function fetchClassReport() {
-        const selectedClass = document.getElementById("class-select").value;
-        const examType = document.getElementById("exam-type").value;
-        const sections = ["A", "A1", "B", "C", "D", "E", "F"]; // Modify if needed
-    
-        if (!selectedClass || !examType) {
-            alert("Please select a class and exam type.");
-            return;
-        }
-    
-        const reportTableBody = document.getElementById("report-table-body");
-        reportTableBody.innerHTML = "<tr><td colspan='7'>Loading...</td></tr>";
-    
-        let totalStudents = 0;
-        let presentStudents = 0;
-        let absentStudents = 0;
-        let totalPasses = 0;
-        let totalFails = 0;
-    
-        const percentageRanges = {
-            between0And35: 0,
-            between36And60: 0,
-            between61And80: 0,
-            between81And90: 0,
-            between91And99: 0,
-            hundred: 0
-        };
-    
-        const sectionReports = [];
-    
-        Promise.all(
-            sections.map(section =>
-                database
-                    .ref(`students/${selectedClass}/${section}/${examType}`)
-                    .once("value")
-                    .then(snapshot => {
-                        const marksData = snapshot.val();
-                        if (!marksData) {
-                            console.log(`No data found for section: ${section}`);
-                            return null;
-                        }
-    
-                        let sectionTotal = marksData.length || 0;
-                        let sectionAbsent = 0;
-                        let sectionPresent = 0;
-                        let sectionPasses = 0;
-                        let sectionFails = 0;
-    
-                        let sectionPercentageRanges = {
-                            between0And35: 0,
-                            between36And60: 0,
-                            between61And80: 0,
-                            between81And90: 0,
-                            between91And99: 0,
-                            hundred: 0
-                        };
-    
-                        marksData.forEach(student => {
-                            if (!student.marks || student.marks.length === 0) return;
-    
-                            const isAbsent = student.absent?.some(absent => absent === true);
-                            if (isAbsent) {
-                                sectionAbsent++;
-                                return;
-                            }
-    
-                            sectionPresent++;
-    
-                            const totalMarks = student.marks.reduce((sum, mark) => sum + (typeof mark === "number" ? mark : 0), 0);
-                            const percentage = (totalMarks / (student.marks.length * 100)) * 100;
-                            const hasFailed = student.marks.some(mark => mark < 35);
-    
-                            if (hasFailed) {
-                                sectionFails++;
-                            } else {
-                                sectionPasses++;
-                            }
-    
-                            // Categorize based on percentage (for all present students)
-                            if (percentage <= 35) {
-                                sectionPercentageRanges.between0And35++;
-                            } else if (percentage <= 60) {
-                                sectionPercentageRanges.between36And60++;
-                            } else if (percentage <= 80) {
-                                sectionPercentageRanges.between61And80++;
-                            } else if (percentage <= 90) {
-                                sectionPercentageRanges.between81And90++;
-                            } else if (percentage <= 99) {
-                                sectionPercentageRanges.between91And99++;
-                            } else if (percentage === 100) {
-                                sectionPercentageRanges.hundred++;
-                            }
-                        });
-    
-                        totalStudents += sectionTotal;
-                        absentStudents += sectionAbsent;
-                        presentStudents += sectionPresent;
-                        totalPasses += sectionPasses;
-                        totalFails += sectionFails;
-    
-                        Object.keys(sectionPercentageRanges).forEach(range => {
-                            percentageRanges[range] += sectionPercentageRanges[range];
-                        });
-    
-                        sectionReports.push({
-                            section,
-                            total: sectionTotal,
-                            present: sectionPresent,
-                            absent: sectionAbsent,
-                            passes: sectionPasses,
-                            fails: sectionFails,
-                            passPercentage: sectionPresent > 0 ? ((sectionPasses / sectionPresent) * 100).toFixed(2) : "0.00",
-                            percentageRanges: sectionPercentageRanges
-                        });
-                    })
-            )
-        ).then(() => {
-            reportTableBody.innerHTML = "";
-            sectionReports.forEach(sectionReport => {
-                if (sectionReport) {
-                    reportTableBody.innerHTML += `
-                        <tr>
-                            <td>${sectionReport.section}</td>
-                            <td>${sectionReport.total}</td>
-                            <td>${sectionReport.present}</td>
-                            <td>${sectionReport.absent}</td>
-                            <td>${sectionReport.passes}</td>
-                            <td>${sectionReport.fails}</td>
-                            <td>${sectionReport.passPercentage}%</td>
-                        </tr>
-                    `;
-                }
-            });
-    
-            const overallPassPercentage = presentStudents > 0 ? ((totalPasses / presentStudents) * 100).toFixed(2) : "0.00";
-    
-            document.getElementById("summary").innerHTML = `
-                <p><strong>Class: ${selectedClass}, Exam Type: ${examType}</strong></p>
-                <p>Total Students: ${totalStudents}</p>
-                <p>Present Students: ${presentStudents}</p>
-                <p>Absent Students: ${absentStudents}</p>
-                <p>Total Passes: ${totalPasses}</p>
-                <p>Total Fails: ${totalFails}</p>
-                <p>Overall Pass Percentage: ${overallPassPercentage}%</p>
-            `;
-    
-            document.getElementById("percentage-ranges").innerHTML = `
-                <h3>Overall Percentage Analyzer</h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Section</th>
-                            <th>Present Students</th>
-                            <th>0% - 35%</th>
-                            <th>36% - 60%</th>
-                            <th>61% - 80%</th>
-                            <th>81% - 90%</th>
-                            <th>91% - 99%</th>
-                            <th>100%</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${sectionReports.map(sectionReport => `
-                            <tr>
-                                <td>${sectionReport.section}</td>
-                                <td>${sectionReport.present}</td>
-                                <td>${sectionReport.percentageRanges.between0And35}</td>
-                                <td>${sectionReport.percentageRanges.between36And60}</td>
-                                <td>${sectionReport.percentageRanges.between61And80}</td>
-                                <td>${sectionReport.percentageRanges.between81And90}</td>
-                                <td>${sectionReport.percentageRanges.between91And99}</td>
-                                <td>${sectionReport.percentageRanges.hundred}</td>
-                            </tr>
-                        `).join('')}
-                        <tr>
-                            <td><strong>Total</strong></td>
-                            <td><strong>${presentStudents}</strong></td>
-                            <td><strong>${percentageRanges.between0And35}</strong></td>
-                            <td><strong>${percentageRanges.between36And60}</strong></td>
-                            <td><strong>${percentageRanges.between61And80}</strong></td>
-                            <td><strong>${percentageRanges.between81And90}</strong></td>
-                            <td><strong>${percentageRanges.between91And99}</strong></td>
-                            <td><strong>${percentageRanges.hundred}</strong></td>
-                        </tr>
-                    </tbody>
-                </table>
-            `;
-        }).catch(error => {
-            console.error(error);
-            alert("Error fetching data. Please try again.");
-        });
-    }
-    </script>
-    
-
-
-
-
-
-
-
-   
-</head>
-<body>
-  <!-- Navbar -->
-
-<div class="navbar">
-    
-    <h1>Section Wise Report</h1>
-</div>
-<div class="nav-buttons-container">
-    <button onclick="goToReports()">← Back to All Reports</button>
-    <button onclick="goToHome()">🏠 Home</button>
-</div>
-
-<script>
-    function goToReports() {
-        window.location.href = "all report.html";
-    }
-    
-    function goToHome() {
-        window.location.href = "index.html";
-    }
-    </script>
-    
-
-<script>
-
-
-function toggleMenu() {
-    const menuLinks = document.querySelector('.menu-links');
-    menuLinks.classList.toggle('show');
-}
-
-</script>
-
-
-<div id="compare" style="visibility: visible;">
-    
-    
-    <h1>Class Report Analysis</h1>
-    <label for="class-select">Select Class:</label>
-    <select id="class-select">
-        <option value="">Select</option>
-        <option value="6">6th Standard</option>
-        <option value="7">7th Standard</option>
-        <option value="8">8th Standard</option>
-        <option value="9">9th Standard</option>
-        <option value="10">10th Standard</option>
-        <option value="11">11th Standard</option>
-        <option value="12">12th Standard</option>
-    </select>
-
-    <label for="exam-type">Select Exam Type:</label>
-    <select id="exam-type">
-        <option value="">Select</option>
-        <option value="1st-Midterm">1st-Midterm</option>
-        <option value="QUATERLY">QUATERLY</option>
-        <option value="2nd Midterm">2nd Midterm</option>
-        <option value="HALFYEARLY">HALFYEARLY</option>
-        <option value="REVISION-1">REVISION-1</option>
-        <option value="REVISION-2">REVISION-2</option>
-        <option value="REVISION-3">REVISION-3</option>
-        <option value="ANNUAL EXAM">ANNUAL EXAM</option>
-    </select>
-    <button onclick="fetchClassReport()">View Report</button>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cross-Section Evaluation Matrix | DJHSS</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+
+  <!-- Core Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.13/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/docx/7.3.0/docx.min.js"></script>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+
+  <!-- Fonts & Styles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   
+  <link rel="stylesheet" href="index.css?v=20261231m">
 
-        <button onclick="printReport()">Print Now</button>
+  <script src="teachersname.js"></script>
+  <script src="studentsname.js"></script>
+  <script src="core-db.js?v=20261231m"></script>
 
-    
-    
-    
-    <script>// for printing 
-    function printReport() {
-        const originalContents = document.body.innerHTML; // Save original content
-        const printContents = document.getElementById("teacher-report-container").innerHTML; // Get only the report
-    
-        document.body.innerHTML = `
-            <style>
-                @page {
-                    size: A4 landscape;
-                    margin: 02mm;
-                }
-                body {
-                    -webkit-print-color-adjust: exact;
-                    print-color-adjust: exact;
-                    margin: 0;
-                    padding: 0;
-                    background-color: white; /* Ensure no background color behind the table */
-                    font-family: Arial, sans-serif;
-                }
-                .print-container {
-                    width: 100%;
-                    display: flex;
-                    justify-content: center;
-                    padding: 0;
-                }
-                .print-content {
-                    width: 100%;
-                    max-width: 100%;
-                    transform: scale(1); /* Default 100% scale */
-                    padding: 0;
-                }
-                table {
-                    width: 100%;
-                    border-collapse: collapse;
-                    table-layout: fixed; /* Ensure table fills the page */
-                }
-                th, td {
-                    border: 1px solid black;
-                    padding: 8px;
-                    text-align: center;
-                    word-wrap: break-word;
-                    font-size: 12pt; /* Default text size */
-                }
-                /* Scale table down dynamically if needed */
-                @media print {
-                    .print-content {
-                        transform: scale(0.9); /* Adjust size to fit on page */
-                    }
-                    table {
-                        width: 100%;
-                        table-layout: fixed; /* Make sure table expands fully */
-                    }
-                    th, td {
-                        font-size: 12pt; /* Slightly smaller font size for printing */
-                        padding: 6px;
-                    }
-                }
-            </style>
-            <div class="print-container">
-                <div class="print-content">
-                 
-                    ${printContents}
-                </div>
-            </div>
-        `;
-    
-        window.print(); // Open print settings
-    
-        document.body.innerHTML = originalContents; // Restore original content after printing
+  <style>
+    .matrix-card {
+      background: white;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
+      padding: 24px 28px;
+      margin: 20px auto 28px auto;
+      max-width: 1200px;
+      box-shadow: var(--shadow-sm);
     }
-    
-    
-    
-    </script>
-<div id="teacher-report-container">
-    <div id="summary"></div>
-    <table border="1">
-        <h3>Class Wise Report</h3>
-        <thead>
-            <tr>
-                <th>Section</th>
-                <th>Total Students</th>
-                <th>Present Students</th>
-                <th>Absent Students</th>
-                <th>Passes</th>
-                <th>Fails</th>
-                <th>Pass Percentage</th>
-            </tr>
-        </thead>
-        
-        <tbody id="report-table-body"></tbody>
-    </table>
 
-    <div id="percentage-ranges"></div></div></div>
-    
-  <footer>&copy; 2025 YOUNG TECHNOLOGY | All rights reserved</footer>
+    .matrix-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .matrix-controls .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .matrix-controls .form-group label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--slate-600);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .section-header-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--slate-900);
+      margin: 32px 0 16px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand-wrapper">
+        <div class="brand-emblem">📊</div>
+        <div class="brand-info">
+          <h1>DJHSS - GOBI</h1>
+          <div class="sub-title">Cross-Section Performance Evaluation Matrix</div>
+        </div>
+      </a>
+
+      <div class="navbar-badge" id="user-role-badge">
+        <span class="status-dot"></span>
+        <span id="role-display-text">Matrix Active</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Secondary Navigation Bar -->
+  <nav class="menu-bar">
+    <div class="menu-inner">
+      <button class="menu-toggle" onclick="toggleMenu()">☰ Menu</button>
+      <div class="menu-links">
+        <a href="index.html">🏠 Home</a>
+        <a href="all report.html" class="active">📊 All Reports</a>
+        <a href="exampage.html">📝 School Mark Entry</a>
+        <a href="viewreport.html">📄 View Report</a>
+        <a href="admin.html" id="menu-admin-tab" style="display: none;">⚙️ Admin Panel</a>
+        <a href="helpdesk.html">💬 Help Desk</a>
+        <a href="javascript:void(0)" onclick="DJHSS.logout()" class="signout">Sign Out ⎋</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Breadcrumb Actions -->
+  <div class="nav-buttons-container">
+    <button onclick="goToReports()" class="btn-nav-action">← Back to All Reports</button>
+    <button onclick="goToHome()" class="btn-nav-action">🏠 Home Dashboard</button>
+    <button onclick="printSectionReport()" class="btn-nav-action" style="margin-left: auto;">🖨️ Print Matrix</button>
+  </div>
+
+  <main class="app-container">
+
+    <!-- Page Hero Banner -->
+    <div class="page-hero" style="border-radius: 20px; margin-bottom: 24px;">
+      <div class="page-hero-inner">
+        <div class="page-title-group">
+          <h2>📊 Cross-Section Evaluation Matrix</h2>
+          <p>Comprehensive standard-wide breakdown across Sections A through F with score band frequency distribution.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Control Card -->
+    <div class="matrix-card">
+      <div class="matrix-controls">
+
+        <!-- Academic Year -->
+        <div class="form-group">
+          <label for="academic-year-select">Academic Year:</label>
+          <select id="academic-year-select">
+            <option value="">Loading Sessions...</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="class-select">Select Standard:</label>
+          <select id="class-select">
+            <option value="">Select Standard</option>
+            <option value="6">6th Standard</option>
+            <option value="7">7th Standard</option>
+            <option value="8">8th Standard</option>
+            <option value="9">9th Standard</option>
+            <option value="10">10th Standard</option>
+            <option value="11">11th Standard</option>
+            <option value="12">12th Standard</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="exam-type">Select Exam Type:</label>
+          <select id="exam-type">
+            <option value="">Select Exam</option>
+            <option value="1st-Midterm">1st-Midterm</option>
+            <option value="QUATERLY">QUATERLY</option>
+            <option value="2nd Midterm">2nd Midterm</option>
+            <option value="HALFYEARLY">HALFYEARLY</option>
+            <option value="REVISION-1">REVISION-1</option>
+            <option value="REVISION-2">REVISION-2</option>
+            <option value="REVISION-3">REVISION-3</option>
+            <option value="ANNUAL EXAM">ANNUAL EXAM</option>
+            <option value="TEST1">TEST 1</option>
+            <option value="TEST2">TEST 2</option>
+            <option value="TEST3">TEST 3</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="align-self: flex-end; display: flex; flex-direction: row; gap: 10px;">
+          <button onclick="fetchClassReport()" class="btn-primary">
+            <span>⚡ Analyze All Sections</span>
+          </button>
+          <button type="button" onclick="printSectionReport()" class="btn-secondary">
+            <span>🖨️ Print Report</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Main Section Matrix Table -->
+    <div class="section-header-title">📋 Section-by-Section Pass Rate & Attendance Summary</div>
+    <div class="table-responsive-wrapper">
+      <table id="section-report-table">
+        <thead>
+          <tr>
+            <th>Section</th>
+            <th>Total Enrolled</th>
+            <th>Present</th>
+            <th>Absent</th>
+            <th>Passed</th>
+            <th>Failed</th>
+            <th>Section Pass %</th>
+          </tr>
+        </thead>
+        <tbody id="report-table-body">
+          <tr>
+            <td colspan="7" style="color: var(--slate-400); font-style: italic; padding: 30px;">
+              Please select an Academic Year, Standard, and Exam Type above and click 'Analyze All Sections'.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Percentage Ranges Distribution Table -->
+    <div id="percentage-ranges" class="table-responsive-wrapper"></div>
+
+  </main>
+
+  <footer>&copy; 2025–2026 YOUNG TECHNOLOGY | Diamond Jubilee Higher Secondary School Portal</footer>
+
+  <script>
+    let currentUser = null;
+    let currentAcademicYearId = 'AY_2025_2026';
+
+    const yearSelect = document.getElementById("academic-year-select");
+    const classSelect = document.getElementById("class-select");
+
+    function printSectionReport() {
+      const tableEl = document.getElementById("section-report-table");
+      const rangesEl = document.getElementById("percentage-ranges");
+      const tbody = document.getElementById("report-table-body");
+      if (!tableEl || !tbody || !tbody.innerText.trim() || tbody.innerText.includes("Please select an Academic Year")) {
+        alert("Please generate the section analysis report first before printing.");
+        return;
+      }
+      const sessionLabel = yearSelect.options[yearSelect.selectedIndex]?.text || currentAcademicYearId;
+      const classVal = document.getElementById("class-select").value;
+      const classText = classVal ? (classVal + "th Standard") : "All Standards";
+      const examType = document.getElementById("exam-type").value || "All Exams";
+
+      let html = '<div style="margin-bottom: 18px;">'
+        + '<h3 style="margin: 0 0 8px 0; font-size: 13px; color: #1e293b;">Section-by-Section Pass Rate & Attendance Summary</h3>'
+        + tableEl.outerHTML
+        + '<' + '/div>';
+
+      if (rangesEl && rangesEl.innerHTML.trim()) {
+        html += '<div style="margin-top: 18px;">' + rangesEl.innerHTML + '<' + '/div>';
+      }
+
+      DJHSS.printHtmlReport(
+        "Cross-Section Evaluation Matrix",
+        "Academic Year: " + sessionLabel + "  |  " + classText + "  |  Exam: " + examType,
+        html,
+        "landscape"
+      );
+    }
+
+    function goToReports() { window.location.href = "all report.html"; }
+    function goToHome() { window.location.href = "index.html"; }
+    function toggleMenu() {
+      const menuLinks = document.querySelector('.menu-links');
+      if (menuLinks) menuLinks.classList.toggle('show');
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      DJHSS.init().then(() => {
+        currentUser = DJHSS.getCurrentUser();
+        if (!DJHSS.isAdmin()) {
+          alert("Administrator privileges required to access Section Evaluation Matrix. Teachers can view their own Class & Subject Reports from the Dashboard.");
+          window.location.href = "index.html";
+          return;
+        }
+        if (currentUser) {
+          const roleText = document.getElementById("role-display-text");
+          const adminTab = document.getElementById("menu-admin-tab");
+          if (DJHSS.isAdmin()) {
+            roleText.textContent = `${currentUser.displayName} (Admin)`;
+            if (adminTab) adminTab.style.display = 'inline-flex';
+          } else {
+            roleText.textContent = `${currentUser.displayName} (Faculty)`;
+            if (adminTab) adminTab.style.display = 'none';
+          }
+        }
+
+        loadAcademicYears();
+      });
+    });
+
+    function loadAcademicYears() {
+      return DJHSS.getAcademicYears().then(years => {
+        yearSelect.innerHTML = '';
+        years.forEach(y => {
+          const opt = document.createElement("option");
+          opt.value = y.id;
+          opt.textContent = `${y.year} (${y.status})`;
+          if (y.status === 'Active' || y.isCurrent) {
+            opt.selected = true;
+            currentAcademicYearId = y.id;
+          }
+          yearSelect.appendChild(opt);
+        });
+      });
+    }
+
+    yearSelect.addEventListener("change", (e) => {
+      currentAcademicYearId = e.target.value;
+    });
+
+    function fetchClassReport() {
+      const selectedClass = document.getElementById("class-select").value;
+      const examType = document.getElementById("exam-type").value;
+      const sections = ["A", "A1", "B", "C", "D", "E", "F"];
+
+      if (!selectedClass || !examType) {
+        alert("Please select both a Standard and Exam Type.");
+        return;
+      }
+
+      const reportTableBody = document.getElementById("report-table-body");
+      reportTableBody.innerHTML = `<tr><td colspan='7' style="padding: 30px; color: var(--primary-600); font-weight: 600;">⏳ Fetching cross-section records from cloud for session ${currentAcademicYearId}...</td></tr>`;
+
+      let totalStudents = 0;
+      let presentStudents = 0;
+      let absentStudents = 0;
+      let totalPasses = 0;
+      let totalFails = 0;
+
+      const percentageRanges = {
+        between0And35: 0,
+        between36And60: 0,
+        between61And80: 0,
+        between81And90: 0,
+        between91And99: 0,
+        hundred: 0
+      };
+
+      const sectionReports = [];
+
+      Promise.all(
+        sections.map(section =>
+          DJHSS.getExamMarks(currentAcademicYearId, selectedClass, section, examType)
+            .then(marksData => {
+              if (!marksData || marksData.length === 0) return null;
+
+              let sectionTotal = marksData.length || 0;
+              let sectionAbsent = 0;
+              let sectionPresent = 0;
+              let sectionPasses = 0;
+              let sectionFails = 0;
+
+              let sectionPercentageRanges = {
+                between0And35: 0,
+                between36And60: 0,
+                between61And80: 0,
+                between81And90: 0,
+                between91And99: 0,
+                hundred: 0
+              };
+
+              marksData.forEach(student => {
+                if (!student.marks || student.marks.length === 0) return;
+
+                const isAbsent = student.absent?.some(absent => absent === true);
+                if (isAbsent) {
+                  sectionAbsent++;
+                } else {
+                  sectionPresent++;
+                  const isPass = student.marks.every(mark => mark >= 35);
+                  if (isPass) {
+                    sectionPasses++;
+                  } else {
+                    sectionFails++;
+                  }
+
+                  const subjects = DJHSS.getStandardSubjects(selectedClass, section);
+                  const maxMarks = subjects.length * 100;
+                  const totalMarks = (typeof student.totalMarks === 'number') ? student.totalMarks : (student.total || student.marks.reduce((a, b) => a + (typeof b === 'number' ? b : 0), 0));
+                  const percentage = (totalMarks / maxMarks) * 100;
+
+                  if (percentage <= 35) sectionPercentageRanges.between0And35++;
+                  else if (percentage <= 60) sectionPercentageRanges.between36And60++;
+                  else if (percentage <= 80) sectionPercentageRanges.between61And80++;
+                  else if (percentage <= 90) sectionPercentageRanges.between81And90++;
+                  else if (percentage < 100) sectionPercentageRanges.between91And99++;
+                  else sectionPercentageRanges.hundred++;
+                }
+              });
+
+              totalStudents += sectionTotal;
+              presentStudents += sectionPresent;
+              absentStudents += sectionAbsent;
+              totalPasses += sectionPasses;
+              totalFails += sectionFails;
+
+              for (const range in percentageRanges) {
+                percentageRanges[range] += sectionPercentageRanges[range];
+              }
+
+              const passPercentage = sectionPresent ? ((sectionPasses / sectionPresent) * 100).toFixed(2) : "0.00";
+
+              return {
+                section,
+                sectionTotal,
+                sectionPresent,
+                sectionAbsent,
+                sectionPasses,
+                sectionFails,
+                passPercentage,
+                sectionPercentageRanges
+              };
+            })
+        )
+      ).then(results => {
+        reportTableBody.innerHTML = "";
+        const validResults = results.filter(r => r !== null);
+
+        if (validResults.length === 0) {
+          reportTableBody.innerHTML = `<tr><td colspan='7' style="padding: 30px; color: var(--slate-500);">No marks found for ${selectedClass}th Standard in ${examType} for ${yearSelect.options[yearSelect.selectedIndex]?.text || ''}.</td></tr>`;
+          document.getElementById("percentage-ranges").innerHTML = "";
+          return;
+        }
+
+        validResults.forEach(data => {
+          const passColor = parseFloat(data.passPercentage) >= 80 ? 'var(--success-600)' : parseFloat(data.passPercentage) >= 50 ? 'var(--warning-600)' : 'var(--danger-600)';
+
+          const row = `
+            <tr>
+              <td style="font-weight: 700; color: var(--slate-800);">Section ${data.section}</td>
+              <td style="font-weight: 600;">${data.sectionTotal}</td>
+              <td>${data.sectionPresent}</td>
+              <td>${data.sectionAbsent}</td>
+              <td style="font-weight: 700; color: var(--success-600);">${data.sectionPasses}</td>
+              <td style="font-weight: 700; color: var(--danger-600);">${data.sectionFails}</td>
+              <td><strong style="color: ${passColor}; font-size: 14.5px;">${data.passPercentage}%</strong></td>
+            </tr>
+          `;
+          reportTableBody.innerHTML += row;
+        });
+
+        // Overall summary row
+        const overallPassPercentage = presentStudents ? ((totalPasses / presentStudents) * 100).toFixed(2) : "0.00";
+        reportTableBody.innerHTML += `
+          <tr style="background: var(--slate-100); font-weight: 800; border-top: 2px solid var(--slate-300);">
+            <td style="color: var(--primary-800);">STANDARD TOTAL</td>
+            <td>${totalStudents}</td>
+            <td>${presentStudents}</td>
+            <td>${absentStudents}</td>
+            <td style="color: var(--success-600);">${totalPasses}</td>
+            <td style="color: var(--danger-600);">${totalFails}</td>
+            <td style="color: var(--primary-700); font-size: 15px;">${overallPassPercentage}%</td>
+          </tr>
+        `;
+
+        // Render percentage ranges
+        renderPercentageRanges(validResults, percentageRanges, selectedClass, examType);
+      });
+    }
+
+    function renderPercentageRanges(sectionReports, percentageRanges, selectedClass, examType) {
+      const rangesDiv = document.getElementById("percentage-ranges");
+      const sessionLabel = yearSelect.options[yearSelect.selectedIndex]?.text.split(' ')[0] || '2025–2026';
+
+      let html = `
+        <div class="section-header-title">🎯 Score Band Frequency Distribution (${selectedClass}th Standard | ${sessionLabel})</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Section</th>
+              <th>0% – 35%</th>
+              <th>36% – 60%</th>
+              <th>61% – 80%</th>
+              <th>81% – 90%</th>
+              <th>91% – 99%</th>
+              <th>100%</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      sectionReports.forEach(sec => {
+        html += `
+          <tr>
+            <td style="font-weight: 700; color: var(--slate-800);">Section ${sec.section}</td>
+            <td style="color: var(--danger-600); font-weight: 600;">${sec.sectionPercentageRanges.between0And35}</td>
+            <td>${sec.sectionPercentageRanges.between36And60}</td>
+            <td>${sec.sectionPercentageRanges.between61And80}</td>
+            <td style="font-weight: 600; color: var(--primary-600);">${sec.sectionPercentageRanges.between81And90}</td>
+            <td style="font-weight: 700; color: var(--success-600);">${sec.sectionPercentageRanges.between91And99}</td>
+            <td style="font-weight: 800; color: #8b5cf6;">${sec.sectionPercentageRanges.hundred}</td>
+          </tr>
+        `;
+      });
+
+      html += `
+          <tr style="background: var(--slate-100); font-weight: 800; border-top: 2px solid var(--slate-300);">
+            <td style="color: var(--primary-800);">STANDARD AGGREGATE</td>
+            <td style="color: var(--danger-600);">${percentageRanges.between0And35}</td>
+            <td>${percentageRanges.between36And60}</td>
+            <td>${percentageRanges.between61And80}</td>
+            <td style="color: var(--primary-600);">${percentageRanges.between81And90}</td>
+            <td style="color: var(--success-600);">${percentageRanges.between91And99}</td>
+            <td style="color: #8b5cf6;">${percentageRanges.hundred}</td>
+          </tr>
+        </tbody>
+      </table>
+      `;
+
+      rangesDiv.innerHTML = html;
+    }
+  </script>
 
 </body>
 </html>
-

@@ -1,0 +1,56 @@
+{
+  "rules": {
+    "academic_years": {
+      ".read": true,
+      ".write": true
+    },
+    "users": {
+      ".read": true,
+      "$uid": {
+        ".write": true
+      }
+    },
+    "teachers_master": {
+      ".read": true,
+      ".write": true
+    },
+    "teacher_assignments": {
+      ".read": true,
+      ".write": true
+    },
+    "students_master": {
+      ".read": true,
+      ".write": true
+    },
+    "enrolments": {
+      ".read": true,
+      ".write": true
+    },
+    "marks_ledger": {
+      "$yearId": {
+        ".read": true,
+        ".write": "root.child('academic_years').child($yearId).child('status').val() !== 'Closed' && root.child('academic_years').child($yearId).child('status').val() !== 'Archived'"
+      }
+    },
+    "audit_logs": {
+      ".read": true,
+      "$logId": {
+        ".write": true
+      }
+    },
+    "supportRequests": {
+      ".read": true,
+      "$requestId": {
+        ".write": true
+      }
+    },
+    "settings": {
+      ".read": true,
+      ".write": true
+    },
+    "students": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}

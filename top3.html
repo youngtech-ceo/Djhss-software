@@ -2,386 +2,542 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Top Performers</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Top Rankers Leaderboard | DJHSS</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+
+  <!-- Core Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.17.0/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.13/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+
+  <!-- Fonts & Styles -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="index.css?v=20261231m">
+
+  <script src="teachersname.js"></script>
+  <script src="studentsname.js"></script>
+  <script src="core-db.js?v=20261231m"></script>
+
   <style>
-    body {
-      font-family: 'Inter', 'Segoe UI', sans-serif;
-      background-color: #f4f7fb;
-      margin: 0;
-      padding: 0;
-      color: #334155;
-      line-height: 1.6;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* Navbar */
-    .navbar {
-      background: linear-gradient(135deg, #0b1a2d, #1a365d);
-      color: white;
-      text-align: center;
-      padding: 30px 20px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.1);
-      margin-bottom: 30px;
-    }
-    .navbar h2 {
-      margin: 0;
-      font-size: 28px;
-      font-weight: 700;
-      letter-spacing: -0.5px;
-      color: #fff;
-    }
-
-    .nav-buttons-container {
-      margin: 20px;
-      display: flex;
-      gap: 15px;
-      justify-content: center;
-    }
-
-    .nav-buttons-container button,
-    button {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: white;
-      padding: 12px 24px;
-      border: none;
-      border-radius: 10px;
-      font-size: 16px;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
-      transition: all 0.3s ease;
-    }
-
-    .nav-buttons-container button:hover,
-    button:hover {
-      background: linear-gradient(135deg, #1d4ed8, #1e40af);
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
-    }
-
     .controls {
-      background: #ffffff;
-      padding: 30px;
-      border-radius: 16px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-      border: 1px solid rgba(0,0,0,0.02);
-      max-width: 900px;
-      margin: 0 auto 40px auto;
-      text-align: center;
       display: flex;
       flex-wrap: wrap;
-      justify-content: center;
-      gap: 15px;
+      gap: 16px;
       align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
     }
 
-    select, input[type="number"] {
-      padding: 12px 16px;
-      font-size: 15px;
-      border-radius: 10px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #334155;
-      outline: none;
-      transition: all 0.3s ease;
-      min-width: 160px;
+    .controls .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: left;
     }
 
-    select:focus, input[type="number"]:focus {
-      border-color: #3b82f6;
-      background: #ffffff;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-    }
-
-    h3 {
-      text-align: center;
-      color: #1e293b;
-      font-size: 24px;
+    .controls .form-group label {
+      font-size: 11.5px;
       font-weight: 700;
-      margin-top: 40px;
-      margin-bottom: 20px;
-    }
-
-    #overall-top {
-      margin: 0 auto 40px auto;
-      max-width: 900px;
-      width: 95%;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      border-radius: 12px;
-      overflow: hidden;
-      font-size: 15px;
-      border: 1px solid #e2e8f0;
-      background: #ffffff;
-    }
-
-    th, td {
-      padding: 15px 20px;
-      text-align: center;
-      border-bottom: 1px solid #e2e8f0;
-      border-right: 1px solid #e2e8f0;
-    }
-
-    th:last-child, td:last-child {
-      border-right: none;
-    }
-
-    th {
-      background: #f8fafc;
-      color: #1e293b;
-      font-weight: 600;
+      color: var(--slate-600);
       text-transform: uppercase;
-      font-size: 13px;
       letter-spacing: 0.5px;
     }
 
-    tr:nth-child(even) { background-color: #fbfcfd; }
-    tr:hover { background-color: #f1f5f9; }
-
-    #result {
+    .topper-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 25px;
-      margin: 0 auto 40px auto;
-      max-width: 1200px;
-      width: 95%;
+      gap: 20px;
+      margin-top: 24px;
     }
 
-    .subject-card {
+    .topper-card {
       background: white;
-      padding: 25px;
-      border-radius: 16px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-      border: 1px solid rgba(0,0,0,0.02);
-      animation: fadeIn 0.8s ease-out forwards;
-    }
-
-    .subject-card h3 {
-      margin-top: 0;
-      font-size: 20px;
-    }
-
-    #overall-scroll {
-      max-height: 500px;
-      overflow-y: auto;
-      border-radius: 12px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-      border: 1px solid rgba(0,0,0,0.02);
-      background: #ffffff;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    /* Footer */
-    footer {
-      background: #0f172a;
-      color: #94a3b8;
-      text-align: center;
+      border: 1px solid var(--slate-200);
+      border-radius: var(--radius-lg);
       padding: 20px;
-      font-size: 14px;
-      margin-top: auto;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .topper-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--slate-100);
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+    }
+
+    .topper-card-header h3 {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--slate-900);
+      margin: 0;
+    }
+
+    .topper-card table {
+      width: 100%;
+      margin: 0;
+      box-shadow: none;
+      font-size: 13px;
+    }
+
+    .topper-card th, .topper-card td {
+      padding: 8px 10px;
+    }
+
+    .podium-box {
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      margin-bottom: 28px;
+    }
+
+    .podium-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #1e3a8a;
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .podium-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .podium-card {
+      background: white;
+      border-radius: 16px;
+      padding: 16px 20px;
+      min-width: 200px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+      position: relative;
+    }
+
+    .podium-card.rank-1 { border-top: 5px solid #eab308; }
+    .podium-card.rank-2 { border-top: 5px solid #94a3b8; }
+    .podium-card.rank-3 { border-top: 5px solid #d97706; }
+
+    .podium-medal {
+      font-size: 32px;
+      margin-bottom: 6px;
+    }
+
+    .podium-name {
+      font-weight: 800;
+      font-size: 15px;
+      color: var(--slate-900);
+      margin-bottom: 4px;
+    }
+
+    .podium-meta {
+      font-size: 12px;
+      color: var(--slate-500);
+      font-weight: 600;
+    }
+
+    .podium-score {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--primary-700);
+      margin-top: 8px;
     }
   </style>
 </head>
+
 <body>
 
-<div class="navbar">
-  <h2>Top Performers by Subject & Total</h2>
-</div>
+  <!-- Navbar -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand-wrapper">
+        <div class="brand-emblem">🏆</div>
+        <div class="brand-info">
+          <h1>DJHSS - GOBI</h1>
+          <div class="sub-title">Academic Excellence & Top Rankers Honor Roll</div>
+        </div>
+      </a>
 
-<div class="nav-buttons-container">
-  <button onclick="goToReports()">← Back to All Reports</button>
-  <button onclick="goToHome()">🏠 Home</button>
-</div>
+      <div class="navbar-badge" id="user-role-badge">
+        <span class="status-dot"></span>
+        <span id="role-display-text">Leaderboard Active</span>
+      </div>
+    </div>
+  </header>
 
-<script>
-  function goToReports() {
-      window.location.href = "all report.html";
-  }
-  
-  function goToHome() {
-      window.location.href = "index.html";
-  }
-  </script>
-  
+  <!-- Secondary Navigation Bar -->
+  <nav class="menu-bar">
+    <div class="menu-inner">
+      <button class="menu-toggle" onclick="toggleMenu()">☰ Menu</button>
+      <div class="menu-links">
+        <a href="index.html">🏠 Home</a>
+        <a href="all report.html" class="active">📊 All Reports</a>
+        <a href="exampage.html">📝 School Mark Entry</a>
+        <a href="viewreport.html">📄 View Report</a>
+        <a href="admin.html" id="menu-admin-tab" style="display: none;">⚙️ Admin Panel</a>
+        <a href="helpdesk.html">💬 Help Desk</a>
+        <a href="javascript:void(0)" onclick="DJHSS.logout()" class="signout">Sign Out ⎋</a>
+      </div>
+    </div>
+  </nav>
 
-<script>
+  <!-- Breadcrumb Actions -->
+  <div class="nav-buttons-container">
+    <button onclick="goToReports()" class="btn-nav-action">← Back to All Reports</button>
+    <button onclick="goToHome()" class="btn-nav-action">🏠 Home Dashboard</button>
+    <button onclick="printLeaderboardReport()" class="btn-nav-action" style="margin-left: auto;">🖨️ Print Leaderboard</button>
+  </div>
 
+  <main class="app-container">
 
-function toggleMenu() {
-  const menuLinks = document.querySelector('.menu-links');
-  menuLinks.classList.toggle('show');
-}
+    <!-- Page Hero Banner -->
+    <div class="page-hero" style="border-radius: 20px; margin-bottom: 24px;">
+      <div class="page-hero-inner">
+        <div class="page-title-group">
+          <h2>🏆 Academic Excellence & Top Rankers Honor Roll</h2>
+          <p>Highlight highest scorers by subject and overall grand aggregate across all sections of the grade.</p>
+        </div>
+      </div>
+    </div>
 
-</script>
+    <!-- Controls Card -->
+    <div class="controls modern-card">
 
-<div class="controls">
-  <select id="class-select">
-    <option value="">Select Class</option>
-    <option value="6">6th Standard</option>
-    <option value="7">7th Standard</option>
-    <option value="8">8th Standard</option>
-    <option value="9">9th Standard</option>
-    <option value="10">10th Standard</option>
-    <option value="11">11th Standard</option>
-    <option value="12">12th Standard</option>
-  </select>
+      <!-- Academic Year -->
+      <div class="form-group">
+        <label for="academic-year-select">Academic Year:</label>
+        <select id="academic-year-select">
+          <option value="">Loading Sessions...</option>
+        </select>
+      </div>
 
-  <select id="exam-select">
-    <option >Select</option>
-      <option value="1st-Midterm">1st-Midterm</option>
-      <option value="QUATERLY">QUATERLY</option>
-      <option value="2nd Midterm">2nd Midterm</option>
-      <option value="HALFYEARLY">HALFYEARLY</option>
-      <option value="REVISION-1">REVISION-1</option>
-      <option value="REVISION-2">REVISION-2</option>
-      <option value="REVISION-3">REVISION-3</option>
-      <option value="ANNUAL EXAM">ANNUAL EXAM</option>
-  </select>
+      <div class="form-group">
+        <label for="class-select">Select Standard:</label>
+        <select id="class-select">
+          <option value="">Select Class</option>
+          <option value="6">6th Standard</option>
+          <option value="7">7th Standard</option>
+          <option value="8">8th Standard</option>
+          <option value="9">9th Standard</option>
+          <option value="10">10th Standard</option>
+          <option value="11">11th Standard</option>
+          <option value="12">12th Standard</option>
+        </select>
+      </div>
 
-  <label>Show Top Total:</label>
-  <input type="number" id="top-count" value="3" min="1" max="50" style="width: 70px;" />
-  <button id="analyze-button">Analyze</button>
-</div>
+      <div class="form-group">
+        <label for="exam-select">Select Exam Type:</label>
+        <select id="exam-select">
+          <option value="">Select Exam</option>
+          <option value="1st-Midterm">1st-Midterm</option>
+          <option value="QUATERLY">QUATERLY</option>
+          <option value="2nd Midterm">2nd Midterm</option>
+          <option value="HALFYEARLY">HALFYEARLY</option>
+          <option value="REVISION-1">REVISION-1</option>
+          <option value="REVISION-2">REVISION-2</option>
+          <option value="REVISION-3">REVISION-3</option>
+          <option value="ANNUAL EXAM">ANNUAL EXAM</option>
+          <option value="TEST1">TEST 1</option>
+          <option value="TEST2">TEST 2</option>
+          <option value="TEST3">TEST 3</option>
+        </select>
+      </div>
 
-<div id="overall-top"></div>
-<div id="result"></div>
+      <div class="form-group">
+        <label for="top-count">Show Top N:</label>
+        <input type="number" id="top-count" value="3" min="1" max="50" style="width: 90px;" />
+      </div>
 
-<!-- Firebase -->
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
-<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+      <div class="form-group" style="align-self: flex-end; display: flex; flex-direction: row; gap: 10px;">
+        <button id="analyze-button" class="btn-primary">
+          <span>⚡ Generate Leaderboard</span>
+        </button>
+        <button type="button" onclick="printLeaderboardReport()" class="btn-secondary">
+          <span>🖨️ Print Report</span>
+        </button>
+      </div>
+    </div>
 
-<script>
- const firebaseConfig = {
-        apiKey: "AIzaSyCeQ5M9dqhud_0WSD7P_Lry_jRTMY7ACws",
-        authDomain: "webpage-f7c87.firebaseapp.com",
-        databaseURL: "https://webpage-f7c87-default-rtdb.firebaseio.com",
-        projectId: "webpage-f7c87",
-        storageBucket: "webpage-f7c87.firebasestorage.app",
-        messagingSenderId: "270449608332",
-        appId: "1:270449608332:web:9da8a5339080801025dda9",
-        measurementId: "G-7N6TQNJN5H"
-    };
+    <!-- Overall Top Container -->
+    <div id="overall-top"></div>
 
+    <!-- Subject-Wise Top Container -->
+    <div id="result" class="topper-grid"></div>
 
-  firebase.initializeApp(firebaseConfig);
-  const database = firebase.database();
+  </main>
 
-  function getSubjects(classNum, section) {
-    if (classNum <= 10) {
-      return ["TAMIL", "ENGLISH", "MATHS", "SCIENCE", "SOCIAL SCIENCE"];
-    } else {
-      switch (section) {
-        case 'A': case 'C': return ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "BIOLOGY"];
-        case 'A1': case 'B': return ["TAMIL", "ENGLISH", "MATHS", "PHYSICS", "CHEMISTRY", "COMPUTER_SCIENCE"];
-        case 'D': return ["TAMIL", "ENGLISH", "HISTORY", "ECONOMICS", "COMMERCE", "ACCOUNTS"];
-        case 'E': return ["TAMIL", "ENGLISH", "ECONOMICS", "COMMERCE", "ACCOUNTS", "COMPUTER_APPLICATION"];
-        case 'F': return ["TAMIL", "ENGLISH", "BIOLOGY", "AGRI", "AGRI_PRACTICLE", "EMPS"];
-        default: return [];
+  <footer>&copy; 2025–2026 YOUNG TECHNOLOGY | Diamond Jubilee Higher Secondary School Portal</footer>
+
+  <script>
+    let currentUser = null;
+    let currentAcademicYearId = 'AY_2025_2026';
+
+    const yearSelect = document.getElementById("academic-year-select");
+
+    function printLeaderboardReport() {
+      const overall = document.getElementById("overall-top");
+      const res = document.getElementById("result");
+      const content = ((overall && overall.innerHTML.trim()) ? overall.innerHTML : '') +
+                      ((res && res.innerHTML.trim()) ? res.innerHTML : '');
+      if (!content.trim()) {
+        alert("Please generate a leaderboard first before printing.");
+        return;
       }
+      const cls = document.getElementById("class-select").value;
+      const ex = document.getElementById("exam-select").value;
+      const topN = document.getElementById("top-count").value || 3;
+      const sessionLabel = yearSelect.options[yearSelect.selectedIndex]?.text.split(' ')[0] || currentAcademicYearId;
+      DJHSS.printHtmlReport(
+        'Honor Roll & Top Rankers - DJHSS',
+        'TOP ' + topN + ' HONOR ROLL — ' + cls + 'TH STANDARD | ' + String(ex).toUpperCase() + ' (' + sessionLabel + ')',
+        content,
+        'portrait'
+      );
     }
-  }
 
-  function assignRanks(dataList, key) {
-    const sorted = dataList.sort((a, b) => b[key] - a[key]);
-    let currentRank = 1;
-    return sorted.map((item, i, arr) => {
-      if (i > 0 && arr[i][key] === arr[i - 1][key]) {
-        item.rank = arr[i - 1].rank;
-      } else {
-        item.rank = currentRank;
-      }
-      currentRank = item.rank + 1;
-      return item;
+    function goToReports() { window.location.href = "all report.html"; }
+    function goToHome() { window.location.href = "index.html"; }
+    function toggleMenu() {
+      const menuLinks = document.querySelector('.menu-links');
+      if (menuLinks) menuLinks.classList.toggle('show');
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      DJHSS.init().then(() => {
+        currentUser = DJHSS.getCurrentUser();
+        if (!DJHSS.isAdmin()) {
+          alert("Administrator privileges required to access Top Performers & Rankers. Teachers can view their own Class & Subject Reports from the Dashboard.");
+          window.location.href = "index.html";
+          return;
+        }
+        if (currentUser) {
+          const roleText = document.getElementById("role-display-text");
+          const adminTab = document.getElementById("menu-admin-tab");
+          if (DJHSS.isAdmin()) {
+            roleText.textContent = `${currentUser.displayName} (Admin)`;
+            if (adminTab) adminTab.style.display = 'inline-flex';
+          } else {
+            roleText.textContent = `${currentUser.displayName} (Faculty)`;
+            if (adminTab) adminTab.style.display = 'none';
+          }
+        }
+
+        loadAcademicYears();
+      });
     });
-  }
 
-  document.getElementById("analyze-button").addEventListener("click", () => {
-    const classNum = parseInt(document.getElementById("class-select").value);
-    const examType = document.getElementById("exam-select").value;
-    const topCount = parseInt(document.getElementById("top-count").value);
-
-    const resultDiv = document.getElementById("result");
-    const overallDiv = document.getElementById("overall-top");
-    resultDiv.innerHTML = "Loading...";
-    overallDiv.innerHTML = "";
-
-    database.ref(`students/${classNum}`).once("value").then(snapshot => {
-      const allData = snapshot.val();
-      const subjectMap = {};
-      const overallMarks = [];
-
-      Object.entries(allData).forEach(([section, sectionData]) => {
-        const examData = sectionData[examType];
-        if (!examData) return;
-        const subjects = getSubjects(classNum, section);
-
-        examData.forEach(student => {
-          let total = 0;
-          student.marks.forEach((mark, i) => {
-            if (mark === "absent") return;
-            const sub = subjects[i];
-            const score = parseInt(mark) || 0;
-            total += score;
-
-            if (!subjectMap[sub]) subjectMap[sub] = [];
-            subjectMap[sub].push({
-              name: `${student.name} (${classNum}-${section})`,
-              score
-            });
-          });
-
-          overallMarks.push({
-            name: `${student.name} (${classNum}-${section})`,
-            total
-          });
+    function loadAcademicYears() {
+      return DJHSS.getAcademicYears().then(years => {
+        yearSelect.innerHTML = '';
+        years.forEach(y => {
+          const opt = document.createElement("option");
+          opt.value = y.id;
+          opt.textContent = `${y.year} (${y.status})`;
+          if (y.status === 'Active' || y.isCurrent) {
+            opt.selected = true;
+            currentAcademicYearId = y.id;
+          }
+          yearSelect.appendChild(opt);
         });
       });
+    }
 
-      // Subject-wise Top 3
-      let subjectHTML = '';
-      for (const [subject, entries] of Object.entries(subjectMap)) {
-        const ranked = assignRanks(entries, "score").filter(s => s.rank <= 3);
-        subjectHTML += `
-          <div class="subject-card">
-            <h3>${subject}</h3>
-            <table>
-              <tr><th>Rank</th><th>Name</th><th>Mark</th></tr>
-              ${ranked.map(s => `<tr><td>${s.rank}</td><td>${s.name}</td><td>${s.score}</td></tr>`).join("")}
-            </table>
-          </div>
-        `;
+    yearSelect.addEventListener("change", (e) => {
+      currentAcademicYearId = e.target.value;
+    });
+
+    function getSubjects(classNum, section) {
+      return DJHSS.getStandardSubjects(classNum, section);
+    }
+
+    function assignRanks(dataList, key) {
+      const sorted = [...dataList].sort((a, b) => b[key] - a[key]);
+      let currentRank = 1;
+      return sorted.map((item, i, arr) => {
+        if (i > 0 && arr[i][key] === arr[i - 1][key]) {
+          item.rank = arr[i - 1].rank;
+        } else {
+          item.rank = currentRank;
+        }
+        currentRank = item.rank + 1;
+        return item;
+      });
+    }
+
+    document.getElementById("analyze-button").addEventListener("click", () => {
+      const classNum = parseInt(document.getElementById("class-select").value);
+      const examType = document.getElementById("exam-select").value;
+      const topCount = parseInt(document.getElementById("top-count").value) || 3;
+
+      if (!classNum || !examType) {
+        alert("Please select both Standard and Exam Type.");
+        return;
       }
 
-      resultDiv.innerHTML = subjectHTML;
+      const overallTopContainer = document.getElementById("overall-top");
+      const resultContainer = document.getElementById("result");
 
-      // Overall Top N with tie handling
-      const rankedOverall = assignRanks(overallMarks, "total").filter(s => s.rank <= topCount);
-      overallDiv.innerHTML = `
-        <h3>🏆 Overall Top ${topCount} Students</h3>
-        <div id="overall-scroll">
-          <table>
-            <tr><th>Rank</th><th>Name</th><th>Total</th></tr>
-            ${rankedOverall.map(s => `<tr><td>${s.rank}</td><td>${s.name}</td><td>${s.total}</td></tr>`).join("")}
-          </table>
+      overallTopContainer.innerHTML = `
+        <div style="text-align: center; padding: 36px; background: white; border-radius: 16px; margin-bottom: 24px;">
+          <div style="font-size: 32px; margin-bottom: 12px;">⏳</div>
+          <h3 style="color: var(--primary-700);">Scouting Top Performers from Cloud...</h3>
+          <p style="color: var(--slate-500); font-size: 14px;">Analyzing grand totals and subject highest marks for ${classNum}th Standard (${currentAcademicYearId}).</p>
         </div>
       `;
-    }).catch(err => {
-      resultDiv.innerHTML = `<p>Error loading data: ${err.message}</p>`;
-    });
-  });
-</script>
+      resultContainer.innerHTML = "";
 
-  <footer>&copy; 2025 YOUNG TECHNOLOGY | All rights reserved</footer>
+      const sections = ['A', 'A1', 'B', 'C', 'D', 'E', 'F'];
+      const allStudents = [];
+      const subjectToppers = {};
+
+      const promises = sections.map(sec => {
+        return DJHSS.getExamMarks(currentAcademicYearId, classNum, sec, examType)
+          .then(data => {
+            if (!data) return;
+            const subjects = getSubjects(classNum, sec);
+
+            data.forEach(student => {
+              if (!student.marks || student.marks.length === 0) return;
+
+              let studentTotal = 0;
+              let isAbsent = false;
+
+              student.marks.forEach((mark, index) => {
+                const subName = subjects[index];
+                if (!subName) return;
+
+                if (mark === "absent" || (student.absent && student.absent[index])) {
+                  isAbsent = true;
+                } else if (typeof mark === 'number') {
+                  studentTotal += mark;
+
+                  if (!subjectToppers[subName]) subjectToppers[subName] = [];
+                  subjectToppers[subName].push({
+                    name: student.name,
+                    section: sec,
+                    mark: mark
+                  });
+                }
+              });
+
+              if (!isAbsent) {
+                allStudents.push({
+                  name: student.name,
+                  section: sec,
+                  total: studentTotal
+                });
+              }
+            });
+          });
+      });
+
+      Promise.all(promises).then(() => {
+        const sessionLabel = yearSelect.options[yearSelect.selectedIndex]?.text.split(' ')[0] || '2025–2026';
+
+        if (allStudents.length === 0) {
+          overallTopContainer.innerHTML = `
+            <div style="text-align: center; padding: 40px; background: white; border-radius: 16px;">
+              <div style="font-size: 36px; margin-bottom: 12px;">📭</div>
+              <h3 style="color: var(--slate-800);">No Marks Found</h3>
+              <p style="color: var(--slate-500); font-size: 14px;">No exam marks recorded for <strong>${classNum}th Standard</strong> in <strong>${examType}</strong> (${sessionLabel}).</p>
+            </div>
+          `;
+          return;
+        }
+
+        // 1. Overall Podium Top N
+        const rankedOverall = assignRanks(allStudents, 'total').slice(0, topCount);
+
+        let podiumHtml = `
+          <div class="podium-box">
+            <div class="podium-title">🌟 Grade ${classNum} Grand Aggregate Leaders — Top ${topCount} (${examType} | ${sessionLabel})</div>
+            <div class="podium-row">
+        `;
+
+        rankedOverall.forEach(s => {
+          const medal = s.rank === 1 ? '🥇' : s.rank === 2 ? '🥈' : s.rank === 3 ? '🥉' : `#${s.rank}`;
+          const rankClass = s.rank === 1 ? 'rank-1' : s.rank === 2 ? 'rank-2' : s.rank === 3 ? 'rank-3' : '';
+
+          podiumHtml += `
+            <div class="podium-card ${rankClass}">
+              <div class="podium-medal">${medal}</div>
+              <div class="podium-name">${s.name}</div>
+              <div class="podium-meta">Section ${s.section} | Rank ${s.rank}</div>
+              <div class="podium-score">${s.total} Marks</div>
+            </div>
+          `;
+        });
+
+        podiumHtml += `
+            </div>
+          </div>
+        `;
+        overallTopContainer.innerHTML = podiumHtml;
+
+        // 2. Subject-wise Cards
+        let gridHtml = '';
+        const sortedSubjectNames = Object.keys(subjectToppers).sort();
+
+        sortedSubjectNames.forEach(sub => {
+          const list = subjectToppers[sub];
+          const rankedSub = assignRanks(list, 'mark').slice(0, topCount);
+
+          gridHtml += `
+            <div class="topper-card">
+              <div class="topper-card-header">
+                <h3>📖 ${sub}</h3>
+                <span class="badge-tag" style="background: var(--primary-50); color: var(--primary-700);">Top ${topCount}</span>
+              </div>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Student Name</th>
+                    <th>Sec</th>
+                    <th>Score</th>
+                  </tr>
+                </thead>
+                <tbody>
+          `;
+
+          rankedSub.forEach(st => {
+            const medal = st.rank === 1 ? '🥇' : st.rank === 2 ? '🥈' : st.rank === 3 ? '🥉' : st.rank;
+            gridHtml += `
+              <tr>
+                <td style="font-weight: 700;">${medal}</td>
+                <td style="font-weight: 600; color: var(--slate-800);">${st.name}</td>
+                <td style="color: var(--slate-500);">${st.section}</td>
+                <td style="font-weight: 800; color: var(--success-600);">${st.mark}</td>
+              </tr>
+            `;
+          });
+
+          gridHtml += `
+                </tbody>
+              </table>
+            </div>
+          `;
+        });
+
+        resultContainer.innerHTML = gridHtml;
+      });
+    });
+  </script>
 
 </body>
 </html>
-

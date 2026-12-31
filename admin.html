@@ -2,598 +2,2027 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Admin Panel | Student & Teacher Management</title>
+  <title>Master Administrative Portal | DJHSS</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="index.css">
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
 
-  <script src="https://www.gstatic.com/firebasejs/8.3.1/firebase-app.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/8.3.1/firebase-database.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="index.css?v=20261231m">
+
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script src="teachersname.js"></script>
+  <script src="studentsname.js"></script>
+  <script src="core-db.js?v=20261231m"></script>
+  
 
   <style>
-    /* Admin Panel Styles */
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #f4f7fb;
-      color: #334155;
-    }
-    
-    .admin-container {
-      max-width: 1200px;
-      margin: 30px auto;
-      padding: 0 20px;
+    /* Admin Modern Tabs */
+    .admin-nav-tabs {
       display: flex;
-      flex-direction: column;
-      gap: 30px;
+      gap: 8px;
+      overflow-x: auto;
+      border-bottom: 2px solid var(--slate-200);
+      margin-bottom: 24px;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
     }
 
-    .admin-card {
-      background: #ffffff;
-      border-radius: 16px;
-      padding: 30px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-      border: 1px solid rgba(0,0,0,0.02);
-      animation: fadeIn 0.8s ease-out forwards;
-    }
-
-    .admin-header {
-      display: flex;
-      justify-content: space-between;
+    .admin-tab-btn {
+      background: transparent;
+      color: var(--slate-600);
+      border: none;
+      padding: 12px 18px;
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
       align-items: center;
-      margin-bottom: 20px;
-      border-bottom: 2px solid #f1f5f9;
-      padding-bottom: 15px;
+      gap: 8px;
+      box-shadow: none;
+      transition: all 0.2s ease;
+      white-space: nowrap;
     }
 
-    .admin-header h2 {
-      margin: 0;
-      color: #1e293b;
-      font-size: 22px;
+    .admin-tab-btn:hover {
+      color: var(--primary-600);
+      background: var(--slate-100);
+      transform: none;
+      box-shadow: none;
+    }
+
+    .admin-tab-btn.active {
+      color: var(--primary-600);
+      background: var(--white);
+      border-bottom: 3px solid var(--primary-600);
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+      box-shadow: none;
+    }
+
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.35s ease forwards;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .grid-2col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 24px;
+    }
+
+    .table-badge-active {
+      background: var(--success-100);
+      color: var(--success-600);
+      padding: 3px 8px;
+      border-radius: 9999px;
+      font-size: 11.5px;
       font-weight: 700;
     }
 
-    .controls-group {
-      display: flex;
-      gap: 15px;
-      flex-wrap: wrap;
-      margin-bottom: 20px;
+    .table-badge-closed {
+      background: var(--slate-200);
+      color: var(--slate-700);
+      padding: 3px 8px;
+      border-radius: 9999px;
+      font-size: 11.5px;
+      font-weight: 700;
     }
 
-    select, input[type="text"] {
-      padding: 12px 16px;
-      border-radius: 10px;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      font-size: 15px;
-      outline: none;
-      transition: all 0.3s ease;
+    .table-badge-draft {
+      background: var(--warning-100);
+      color: var(--warning-600);
+      padding: 3px 8px;
+      border-radius: 9999px;
+      font-size: 11.5px;
+      font-weight: 700;
     }
 
-    select:focus, input[type="text"]:focus {
-      border-color: #3b82f6;
-      background: #ffffff;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-    }
-
-    button.btn-primary {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
-      color: white;
-      padding: 12px 24px;
-      border: none;
-      border-radius: 10px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.3s ease;
-      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.2);
-    }
-    
-    button.btn-primary:hover {
-      background: linear-gradient(135deg, #1d4ed8, #1e40af);
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
-    }
-
-    button.btn-danger {
-      background: linear-gradient(135deg, #ef4444, #dc2626);
-      color: white;
-      padding: 10px 16px;
-      border: none;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.3s ease;
-    }
-
-    button.btn-danger:hover {
-      background: linear-gradient(135deg, #dc2626, #b91c1c);
-      transform: translateY(-2px);
-    }
-
-    .list-container {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-      gap: 15px;
-      margin-top: 20px;
-    }
-
-    .list-item {
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-      border-radius: 10px;
-      padding: 15px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      transition: all 0.3s ease;
-    }
-
-    .list-item:hover {
-      background: #ffffff;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-      border-color: #cbd5e1;
-    }
-
-    .list-item span {
-      font-weight: 500;
-      color: #334155;
-    }
-
-    .add-form {
-      display: flex;
-      gap: 10px;
-      margin-top: 20px;
-      padding-top: 20px;
-      border-top: 1px solid #e2e8f0;
-    }
-
-    .notification {
-      position: fixed;
-      top: 20px;
-      right: 20px;
-      background: #10b981;
-      color: white;
-      padding: 15px 25px;
-      border-radius: 10px;
-      box-shadow: 0 10px 30px rgba(16, 185, 129, 0.3);
-      font-weight: 600;
-      transform: translateX(150%);
-      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-      z-index: 1000;
-    }
-    
-    .notification.show {
-      transform: translateX(0);
+    .stat-pill-sm {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      background: var(--slate-100);
+      color: var(--slate-700);
     }
   </style>
 </head>
 <body>
 
-  <!-- Navbar -->
-  <div class="navbar">
-    <h1>Student Management System</h1>
-    <h1>DJHSS - ADMIN PANEL</h1>
-  </div>
+  <!-- App Header -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand-wrapper">
+        <div class="brand-emblem">⚙️</div>
+        <div class="brand-info">
+          <h1>DJHSS - GOBI</h1>
+          <div class="sub-title">Centralized Administrative Panel & Master Records</div>
+        </div>
+      </a>
 
-  <div class="menu-bar">
-    <button class="menu-toggle" onclick="toggleMenu()">☰ Menu</button>
-    <div class="menu-links">
-      <a href="index.html">🏠 Dashboard</a>
-      <a href="admin.html">⚙️ Admin Panel</a>
+      <div class="navbar-badge">
+        <span class="status-dot"></span>
+        <span id="admin-user-badge">Administrator Session</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Secondary Navigation Bar -->
+  <nav class="menu-bar">
+    <div class="menu-inner">
+      <button class="menu-toggle" onclick="toggleMenu()">☰ Menu</button>
+      <div class="menu-links">
+        <a href="index.html">🏠 Dashboard</a>
+        <a href="all report.html">📊 All Reports</a>
+        <a href="exampage.html">📝 School Mark Entry</a>
+        <a href="admin.html" class="active">⚙️ Admin Panel</a>
+        <a href="helpdesk.html">💬 Help Desk</a>
+        <a href="index.html" class="signout">Sign Out ⎋</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Toast Notification Box -->
+  <div id="toast-notif" class="popup-success">Action Successful!</div>
+
+  <main class="app-container">
+
+    <!-- Page Hero Banner -->
+    <div class="page-hero" style="border-radius: 20px; margin-bottom: 24px;">
+      <div class="page-hero-inner">
+        <div class="page-title-group">
+          <h2>⚙️ Master Administrative & Academic Control Centre</h2>
+          <p>Configure academic sessions, faculty allocations, student cohorts, promotion rollovers, and audit security logs.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin Navigation Tabs -->
+    <div class="admin-nav-tabs">
+      <button class="admin-tab-btn active" onclick="switchTab('years')">📅 Academic Years</button>
+      <button class="admin-tab-btn" onclick="switchTab('structure')">🏫 School Structure & Subjects</button>
+      <button class="admin-tab-btn" onclick="switchTab('teachers')">👩‍🏫 Faculty Master & Assignments</button>
+      <button class="admin-tab-btn" onclick="switchTab('students')">👨‍🎓 Student Master & Enrolment</button>
+      <button class="admin-tab-btn" onclick="switchTab('promotion')">🎓 Promotion & Year Rollover</button>
+      <button class="admin-tab-btn" onclick="switchTab('alumni')">🎓 Alumni Directory</button>
+      <button class="admin-tab-btn" id="tab-btn-admins" onclick="switchTab('admins')" style="display: none;">👑 Admin Accounts</button>
+      <button class="admin-tab-btn" onclick="switchTab('audit')">🛡️ Audit Logs</button>
+    </div>
+
+    <!-- =========================================================================
+         TAB 1: ACADEMIC YEARS MANAGEMENT
+         ========================================================================= -->
+    <div id="tab-years" class="tab-content active">
+      <div class="grid-2col">
+        <!-- Create Academic Year Card -->
+        <div class="modern-card">
+          <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin-bottom: 16px;">
+            ➕ Setup New Academic Year
+          </h3>
+          <p style="font-size: 13.5px; color: var(--slate-500); margin-bottom: 20px;">
+            Create a scoped academic year session. Classes, enrolments, exams, and marks are strictly separated by academic session.
+          </p>
+
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div class="form-group">
+              <label for="new-ay-name">Academic Year Name (e.g. 2026-2027) *</label>
+              <input type="text" id="new-ay-name" placeholder="2026-2027" style="width: 100%;">
+            </div>
+
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+              <div class="form-group" style="flex: 1;">
+                <label for="new-ay-start">Start Date</label>
+                <input type="date" id="new-ay-start" style="width: 100%;">
+              </div>
+              <div class="form-group" style="flex: 1;">
+                <label for="new-ay-end">End Date</label>
+                <input type="date" id="new-ay-end" style="width: 100%;">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="new-ay-status">Initial Status</label>
+              <select id="new-ay-status" style="width: 100%;">
+                <option value="Draft">Draft (Setup in progress)</option>
+                <option value="Active">Active (Current Working Session)</option>
+                <option value="Closed">Closed (Locked for editing)</option>
+                <option value="Archived">Archived (Historical read-only)</option>
+              </select>
+            </div>
+
+            <button onclick="handleCreateAcademicYear()" class="btn-primary" style="margin-top: 10px;">
+              <span>Save Academic Year Session</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Academic Years Directory Card -->
+        <div class="modern-card">
+          <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin-bottom: 16px;">
+            📂 Configured Academic Sessions
+          </h3>
+          <p style="font-size: 13.5px; color: var(--slate-500); margin-bottom: 16px;">
+            Manage session lifecycle states. Closing a session prevents unauthorized mark modifications.
+          </p>
+
+          <div class="table-responsive-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th style="text-align: left;">Session Year</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="ay-table-body">
+                <tr><td colspan="3">Loading academic years...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Historical Archive Ingestion Card -->
+        <div class="modern-card" style="grid-column: 1 / -1; margin-top: 10px;">
+          <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin-bottom: 8px;">
+            📦 Historical Ledger Archive Ingestion
+          </h3>
+          <p style="font-size: 13.5px; color: var(--slate-500); margin-bottom: 16px;">
+            Load historical student marks (such as the 2024–2025 backup) into the scoped cloud ledger for archived reporting without mixing with current session data.
+          </p>
+
+          <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+            <button onclick="handleIngestHistorical2024_2025()" class="btn-primary" style="background: linear-gradient(135deg, #059669, #047857);">
+              <span>📥 Ingest / Sync 2024–2025 Historical Marks</span>
+            </button>
+            <span id="historical-ingest-status" style="font-size: 13px; font-weight: 600; color: var(--slate-600);"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         TAB 2: SCHOOL STRUCTURE & SUBJECTS MASTER
+         ========================================================================= -->
+    <div id="tab-structure" class="tab-content">
+      <div class="grid-2col">
+        <!-- Add / Edit Subject Master Card -->
+        <div class="modern-card">
+          <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin-bottom: 16px;">
+            ➕ Add / Update Reusable Subject Master
+          </h3>
+          <p style="font-size: 13.5px; color: var(--slate-500); margin-bottom: 20px;">
+            Configure subject definitions, codes, maximum marks, and pass marks applied across academic years.
+          </p>
+
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div class="form-group">
+              <label for="sub-code">Subject Code * (e.g. MAT, ENG, CSC)</label>
+              <input type="text" id="sub-code" placeholder="MATHS" style="width: 100%;">
+            </div>
+
+            <div class="form-group">
+              <label for="sub-name">Subject Full Name *</label>
+              <input type="text" id="sub-name" placeholder="MATHEMATICS" style="width: 100%;">
+            </div>
+
+            <div style="display: flex; gap: 12px;">
+              <div class="form-group" style="flex: 1;">
+                <label for="sub-max">Maximum Marks</label>
+                <input type="number" id="sub-max" value="100" min="10" max="200" style="width: 100%;">
+              </div>
+              <div class="form-group" style="flex: 1;">
+                <label for="sub-pass">Pass Threshold</label>
+                <input type="number" id="sub-pass" value="35" min="0" max="100" style="width: 100%;">
+              </div>
+            </div>
+
+            <button onclick="handleSaveSubject()" class="btn-primary" style="margin-top: 10px;">
+              <span>Save Subject Definition</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Subjects Master Table -->
+        <div class="modern-card">
+          <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin-bottom: 16px;">
+            📖 Reusable Subject Master Catalog
+          </h3>
+          <div class="table-responsive-wrapper" style="max-height: 440px; overflow-y: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th style="text-align: left;">Subject Name</th>
+                  <th>Max</th>
+                  <th>Pass</th>
+                </tr>
+              </thead>
+              <tbody id="subjects-master-tbody">
+                <tr><td colspan="4">Loading subjects...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         TAB 3: FACULTY MASTER & WORKLOAD ASSIGNMENT MATRIX
+         ========================================================================= -->
+    <div id="tab-teachers" class="tab-content">
+      <div class="grid-2col">
+        <!-- Faculty Master & Account Invite Card -->
+        <div class="modern-card">
+          <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin-bottom: 8px;">
+            👩‍🏫 Create & Manage Teacher Login Accounts
+          </h3>
+          <p style="font-size: 13.5px; color: var(--slate-500); margin-bottom: 20px;">
+            Create individual username and password credentials for each teacher with full CRUD control. Teachers use these credentials to log in separately and view their assigned classes.
+          </p>
+
+          <input type="hidden" id="tch-edit-mode" value="">
+
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+              <div class="form-group" style="flex: 1; min-width: 170px;">
+                <label for="tch-username">Login Username *</label>
+                <input type="text" id="tch-username" placeholder="e.g. gomathi or tch_maths" style="width: 100%; text-transform: lowercase;">
+                <span style="font-size: 11px; color: var(--slate-500);">Lowercase alphanumeric without spaces</span>
+              </div>
+
+              <div class="form-group" style="flex: 1; min-width: 170px;">
+                <label for="tch-password">Login Password *</label>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                  <input type="password" id="tch-password" placeholder="Enter password" style="width: 100%;">
+                  <button type="button" onclick="toggleFormPasswordVisibility()" class="btn-secondary" style="padding: 10px 12px; margin: 0; box-shadow: none;" title="Show/Hide Password">👁️</button>
+                </div>
+                <span style="font-size: 11px; color: var(--slate-500);">Teacher will use this to sign in</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="tch-name">Teacher Full Name * (Display & Workload)</label>
+              <input type="text" id="tch-name" list="existing-teachers-list" placeholder="e.g. M.K.GOMATHI" style="width: 100%; text-transform: uppercase;">
+              <datalist id="existing-teachers-list"></datalist>
+              <span style="font-size: 11.5px; color: var(--slate-500); margin-top: 2px;">This name is matched with teaching assignments & timetables.</span>
+            </div>
+
+            <div class="form-group">
+              <label for="tch-phone">Mobile / Contact Number (Optional)</label>
+              <input type="text" id="tch-phone" placeholder="+91 98765 43210" style="width: 100%;">
+              <span style="font-size: 11px; color: var(--slate-500);">Login uses Username & Password only (Email not required).</span>
+            </div>
+
+            <div class="form-group">
+              <label for="tch-status">Account Access Status</label>
+              <select id="tch-status" style="width: 100%;">
+                <option value="active">Active (Can Login to Dashboard)</option>
+                <option value="inactive">Deactivated (Login Temporarily Blocked)</option>
+              </select>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 6px;">
+              <button onclick="handleSaveTeacherAccount()" class="btn-primary" style="flex: 1;" id="tch-save-btn">
+                <span>➕ Create Teacher Account</span>
+              </button>
+              <button onclick="resetTeacherForm()" class="btn-secondary" style="margin: 0; padding: 11px 16px;">
+                <span>↺ Clear</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Faculty Assignment Allocation Card -->
+        <div class="modern-card">
+          <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin-bottom: 16px;">
+            ⚡ Assign Class Teacher & Subject Teacher
+          </h3>
+          <p style="font-size: 13.5px; color: var(--slate-500); margin-bottom: 18px;">
+            Select session, class, section, and subject to map teaching workloads.
+          </p>
+
+          <div style="display: flex; flex-direction: column; gap: 12px;">
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <div class="form-group" style="flex: 1;">
+                <label for="assign-ay">Academic Session:</label>
+                <select id="assign-ay" style="width: 100%;"></select>
+              </div>
+              <div class="form-group" style="flex: 1;">
+                <label for="assign-class" onchange="updateAssignSubjects()">Standard:</label>
+                <select id="assign-class" onchange="updateAssignSubjects()" style="width: 100%;">
+                  <option value="6">6th Standard</option>
+                  <option value="7">7th Standard</option>
+                  <option value="8">8th Standard</option>
+                  <option value="9">9th Standard</option>
+                  <option value="10">10th Standard</option>
+                  <option value="11">11th Standard</option>
+                  <option value="12">12th Standard</option>
+                </select>
+              </div>
+              <div class="form-group" style="flex: 1;">
+                <label for="assign-section" onchange="updateAssignSubjects()">Section:</label>
+                <select id="assign-section" onchange="updateAssignSubjects()" style="width: 100%;">
+                  <option value="A">Section A</option>
+                  <option value="A1">Section A1</option>
+                  <option value="B">Section B</option>
+                  <option value="C">Section C</option>
+                  <option value="D">Section D</option>
+                  <option value="E">Section E</option>
+                  <option value="F">Section F</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="assign-teacher-select">Select Faculty Member:</label>
+              <select id="assign-teacher-select" style="width: 100%;"></select>
+            </div>
+
+            <div class="form-group">
+              <label for="assign-subject-select">Select Subject (Leave blank if Class Teacher only):</label>
+              <select id="assign-subject-select" style="width: 100%;"></select>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px; margin: 4px 0;">
+              <input type="checkbox" id="assign-is-classteacher" style="width: 18px; height: 18px;">
+              <label for="assign-is-classteacher" style="margin: 0; cursor: pointer;">Assign also as <strong>Class Teacher</strong> for this section</label>
+            </div>
+
+            <button onclick="handleSaveAssignment()" class="btn-primary" style="margin-top: 8px;">
+              <span>Confirm Workload Allocation</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Faculty Workload Summary (Total Classes & Subjects Assigned) -->
+      <div class="modern-card" style="margin-top: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin: 0;">
+              📊 Faculty Workload Summary (Classes &amp; Subjects Assigned)
+            </h3>
+            <p style="font-size: 13.5px; color: var(--slate-500); margin: 4px 0 0 0;">
+              View total classes, assigned sections, subjects handled, and Class Teacher roles per faculty member.
+            </p>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <select id="workload-ay-filter" onchange="loadFacultyWorkloadSummary()" style="min-width: 170px;"></select>
+            <input type="text" id="workloadSearch" placeholder="🔍 Search faculty or subject..." onkeyup="filterWorkloadTable()" style="max-width: 240px;">
+            <button type="button" onclick="loadFacultyWorkloadSummary()" class="btn-secondary" style="padding: 8px 12px; margin: 0; font-size: 12.5px;">🔄 Refresh</button>
+          </div>
+        </div>
+
+        <div class="table-responsive-wrapper">
+          <table id="workload-summary-table">
+            <thead>
+              <tr>
+                <th class="col-num" style="width: 44px;">#</th>
+                <th class="col-left">Faculty Name</th>
+                <th class="col-num">Total Classes</th>
+                <th class="col-left">Assigned Class-Sections</th>
+                <th class="col-num">Total Subjects</th>
+                <th class="col-left">Assigned Subject(s)</th>
+                <th class="col-left">Class Teacher Of</th>
+              </tr>
+            </thead>
+            <tbody id="workload-summary-tbody">
+              <tr><td colspan="7" style="color: var(--slate-400);">Loading faculty workload summary...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Current Assigned Workload Directory -->
+      <div class="modern-card" style="margin-top: 24px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin: 0;">
+              📋 Teacher Login Accounts & Credentials Directory (CRUD)
+            </h3>
+            <p style="font-size: 13.5px; color: var(--slate-500); margin: 4px 0 0 0;">
+              Manage individual login accounts, reveal/update passwords, activate or deactivate accounts, or remove teacher logins.
+            </p>
+          </div>
+          <input type="text" id="teacherSearch" placeholder="🔍 Search by name or username..." onkeyup="filterTeachersTable()" style="max-width: 280px;">
+        </div>
+
+        <div class="table-responsive-wrapper">
+          <table id="teachers-table">
+            <thead>
+              <tr>
+                <th style="width: 40px;">#</th>
+                <th style="text-align: left;">Teacher Name</th>
+                <th style="text-align: left;">Username</th>
+                <th style="text-align: left;">Password</th>
+                <th style="text-align: left;">Mobile / Contact</th>
+                <th>Status</th>
+                <th style="width: 200px;">Actions (CRUD)</th>
+              </tr>
+            </thead>
+            <tbody id="teachers-tbody">
+              <tr><td colspan="7">Loading teacher accounts...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         TAB 4: STUDENT MASTER & YEARLY ENROLMENT
+         ========================================================================= -->
+    <div id="tab-students" class="tab-content">
+      <div class="modern-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 20px;">
+          <div>
+            <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin: 0;">
+              👨‍🎓 Student Master & Yearly Enrolment Directory
+            </h3>
+            <p style="font-size: 13.5px; color: var(--slate-500); margin-top: 4px;">
+              Search student records, add new admissions, edit details, or record transfer-out (TC) without deleting historical records.
+            </p>
+          </div>
+
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button onclick="handleBulkParentApprove(true)" class="btn-secondary" style="color: #059669; border-color: #a7f3d0;">
+              <span>✅ Approve All (Parents)</span>
+            </button>
+            <button onclick="handleBulkParentApprove(false)" class="btn-secondary" style="color: #b91c1c; border-color: #fecaca;">
+              <span>🔒 Hide All (Parents)</span>
+            </button>
+            <button onclick="openAddStudentModal()" class="btn-primary">
+              <span>+ Add New Admission</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-bar" style="border: 1.5px solid var(--slate-200); margin-bottom: 20px;">
+          <div class="form-group">
+            <label for="stu-filter-ay">Academic Session:</label>
+            <select id="stu-filter-ay" onchange="loadStudentEnrolments()"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="stu-filter-class">Standard:</label>
+            <select id="stu-filter-class" onchange="loadStudentEnrolments()">
+              <option value="6">6th Standard</option>
+              <option value="7">7th Standard</option>
+              <option value="8">8th Standard</option>
+              <option value="9">9th Standard</option>
+              <option value="10">10th Standard</option>
+              <option value="11">11th Standard</option>
+              <option value="12">12th Standard</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="stu-filter-sec">Section:</label>
+            <select id="stu-filter-sec" onchange="loadStudentEnrolments()">
+              <option value="A">Section A</option>
+              <option value="A1">Section A1</option>
+              <option value="B">Section B</option>
+              <option value="C">Section C</option>
+              <option value="D">Section D</option>
+              <option value="E">Section E</option>
+              <option value="F">Section F</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="flex-grow: 1;">
+            <label for="stu-search">Quick Search:</label>
+            <input type="text" id="stu-search" placeholder="🔍 Search student by name..." onkeyup="filterStudentsTable()" style="width: 100%;">
+          </div>
+        </div>
+
+        <div class="table-responsive-wrapper">
+          <table id="students-table">
+            <thead>
+              <tr>
+                <th class="col-num" style="width: 44px;">#</th>
+                <th class="col-left">Student Name</th>
+                <th class="col-num" style="min-width: 96px;">Roll No</th>
+                <th class="col-num" style="min-width: 138px;">Parent Contact</th>
+                <th class="col-num" style="min-width: 112px;">Parent View</th>
+                <th>Status</th>
+                <th style="min-width: 150px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="students-tbody">
+              <tr><td colspan="7">Loading enrolments...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         TAB 5: STUDENT PROMOTION & YEAR ROLLOVER CENTRE
+         ========================================================================= -->
+    <div id="tab-promotion" class="tab-content">
+      <div class="modern-card">
+        <h3 style="font-size: 19px; font-weight: 800; color: var(--slate-900); margin-bottom: 8px;">
+          🎓 Cohort Promotion & Academic Year Rollover Centre
+        </h3>
+        <p style="font-size: 14px; color: var(--slate-600); margin-bottom: 24px;">
+          Seamlessly promote eligible student cohorts forward from a completed academic session into a new academic session. 
+          The workflow includes a <strong>Preview</strong> phase before executing, handles section mappings, excludes withdrawn/TC students, moves 12th standard students into Alumni archives, and guarantees idempotency.
+        </p>
+
+        <div class="filter-bar" style="border: 1.5px solid var(--slate-200); margin-bottom: 24px;">
+          <div class="form-group">
+            <label for="promo-source-year">Source Academic Session (Current):</label>
+            <select id="promo-source-year"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="promo-dest-year">Destination Academic Session (New):</label>
+            <select id="promo-dest-year"></select>
+          </div>
+
+          <div class="form-group" style="align-self: flex-end;">
+            <button onclick="handlePreviewPromotion()" class="btn-primary">
+              <span>🔍 Preview Cohort Promotion</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Promotion Preview Container -->
+        <div id="promotion-preview-wrap" style="display: none;">
+          <div class="kpi-grid" style="margin-bottom: 20px;">
+            <div class="kpi-card">
+              <div class="kpi-icon blue">🎓</div>
+              <div class="kpi-data">
+                <span class="kpi-label">Eligible For Promotion</span>
+                <span class="kpi-value" id="promo-count-promoted">0</span>
+                <span class="kpi-subtext">Grades 6–9 & 11 $\rightarrow$ 7–10 & 12</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon green">📜</div>
+              <div class="kpi-data">
+                <span class="kpi-label">10th SSLC Alumni</span>
+                <span class="kpi-value" id="promo-count-alumni-10">0</span>
+                <span class="kpi-subtext">Graduated (Not in 11th)</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon purple">🏛️</div>
+              <div class="kpi-data">
+                <span class="kpi-label">12th HSC Alumni</span>
+                <span class="kpi-value" id="promo-count-alumni-12">0</span>
+                <span class="kpi-subtext">Graduated to Higher Studies</span>
+              </div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-icon amber">🚫</div>
+              <div class="kpi-data">
+                <span class="kpi-label">Excluded / Withdrawn</span>
+                <span class="kpi-value" id="promo-count-excluded">0</span>
+                <span class="kpi-subtext">TC & Inactive Students</span>
+              </div>
+            </div>
+          </div>
+
+          <div style="background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; font-size: 13.5px; color: #166534;">
+            <strong>ℹ️ Cohort Rollover Rules:</strong>
+            <ul style="margin: 6px 0 0 18px; padding: 0;">
+              <li>6th–9th students promote to 7th–10th standard in the destination year.</li>
+              <li>10th standard students graduate to the <strong>10th SSLC Alumni Archive</strong> (never copied into 11th).</li>
+              <li>11th standard students promote to 12th standard.</li>
+              <li>12th standard students graduate to the <strong>12th HSC Alumni Archive</strong>.</li>
+              <li>11th standard in destination year begins fresh for new admissions (managed by 11th Class Teachers and Admin).</li>
+            </ul>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 12px;">
+            <h4 style="font-size: 16px; font-weight: 800; color: var(--slate-900); margin: 0;">
+              Preview Roster Allocation Matrix
+            </h4>
+            <button onclick="handleExecutePromotion()" class="btn-primary" style="background: linear-gradient(135deg, #059669 0%, #047857 100%);">
+              <span>✓ Confirm & Execute Rollover</span>
+            </button>
+          </div>
+
+          <div class="table-responsive-wrapper" style="max-height: 480px; overflow-y: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 44px;">#</th>
+                  <th style="text-align: left;">Student Name</th>
+                  <th>Current Standard</th>
+                  <th>Next Standard / Destination</th>
+                  <th>Target Section</th>
+                  <th>Retention Option</th>
+                </tr>
+              </thead>
+              <tbody id="promo-preview-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         TAB 6: ALUMNI ARCHIVE & GRADUATED COHORTS DIRECTORY
+         ========================================================================= -->
+    <div id="tab-alumni" class="tab-content">
+      <div class="modern-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 14px;">
+          <div>
+            <h3 style="font-size: 19px; font-weight: 800; color: var(--slate-900); margin: 0;">
+              🎓 Alumni Archive & Graduated Cohorts Directory
+            </h3>
+            <p style="font-size: 13.5px; color: var(--slate-500); margin: 4px 0 0 0;">
+              Permanent archive of graduated 10th Standard (SSLC) and 12th Standard (HSC) passouts categorized by graduation academic year.
+            </p>
+          </div>
+          <button onclick="loadAlumniDirectory()" class="btn-secondary" style="font-size: 13px;">
+            🔄 Refresh Alumni Archive
+          </button>
+        </div>
+
+        <!-- Filter bar for Alumni -->
+        <div class="filter-bar" style="border: 1.5px solid var(--slate-200); margin-bottom: 20px;">
+          <div class="form-group">
+            <label for="alumni-filter-year">Graduation Year / Session:</label>
+            <select id="alumni-filter-year" onchange="renderAlumniTable()">
+              <option value="ALL">All Academic Sessions</option>
+              <option value="AY_2025_2026">2025–2026</option>
+              <option value="AY_2024_2025">2024–2025</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="alumni-filter-cohort">Cohort Level:</label>
+            <select id="alumni-filter-cohort" onchange="renderAlumniTable()">
+              <option value="ALL">All Cohorts (10th & 12th)</option>
+              <option value="10">10th Standard (SSLC Passout)</option>
+              <option value="12">12th Standard (HSC Passout)</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="flex-grow: 1;">
+            <label for="alumni-search">Search Alumni:</label>
+            <input type="text" id="alumni-search" placeholder="🔍 Search alumni by student name..." onkeyup="renderAlumniTable()" style="width: 100%;">
+          </div>
+        </div>
+
+        <!-- Alumni Stats KPIs -->
+        <div class="kpi-grid" style="margin-bottom: 20px;">
+          <div class="kpi-card">
+            <div class="kpi-icon blue">🎓</div>
+            <div class="kpi-data">
+              <span class="kpi-label">Total Archived Alumni</span>
+              <span class="kpi-value" id="alumni-stat-total">0</span>
+              <span class="kpi-subtext">Cumulative Passouts</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon green">📜</div>
+            <div class="kpi-data">
+              <span class="kpi-label">10th Standard (SSLC)</span>
+              <span class="kpi-value" id="alumni-stat-10">0</span>
+              <span class="kpi-subtext">Secondary School Completers</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon purple">🏛️</div>
+            <div class="kpi-data">
+              <span class="kpi-label">12th Standard (HSC)</span>
+              <span class="kpi-value" id="alumni-stat-12">0</span>
+              <span class="kpi-subtext">Higher Secondary Completers</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-responsive-wrapper">
+          <table id="alumni-table">
+            <thead>
+              <tr>
+                <th style="width: 48px;">#</th>
+                <th style="text-align: left;">Student Name</th>
+                <th>Graduation Level</th>
+                <th>Completed Class</th>
+                <th>Last Section</th>
+                <th>Academic Session</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="alumni-tbody">
+              <tr><td colspan="7">Loading alumni records...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         TAB 7: ADMIN ACCOUNTS MANAGEMENT (SUPER ADMIN ONLY)
+         ========================================================================= -->
+    <div id="tab-admins" class="tab-content">
+      <div class="grid-2col">
+        <!-- Create / Edit Admin Account Card -->
+        <div class="modern-card">
+          <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin-bottom: 6px;" id="adm-form-title">
+            👑 Create Administrator Account
+          </h3>
+          <p style="font-size: 13.5px; color: var(--slate-500); margin-bottom: 18px;">
+            Only the <strong>Super Admin</strong> can create or manage delegated admin logins (e.g., Principal, Correspondent, Headmaster) with full portal &amp; admin access.
+          </p>
+
+          <input type="hidden" id="adm-edit-mode" value="">
+
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+              <div class="form-group" style="flex: 1; min-width: 170px;">
+                <label for="adm-username">Admin Username *</label>
+                <input type="text" id="adm-username" placeholder="e.g. principal or correspondent" style="width: 100%; text-transform: lowercase;">
+                <span style="font-size: 11px; color: var(--slate-500);">Lowercase alphanumeric without spaces</span>
+              </div>
+
+              <div class="form-group" style="flex: 1; min-width: 170px;">
+                <label for="adm-password">Admin Password *</label>
+                <div style="display: flex; gap: 6px; align-items: center;">
+                  <input type="password" id="adm-password" placeholder="Enter password" style="width: 100%;">
+                  <button type="button" onclick="toggleAdminFormPasswordVisibility()" class="btn-secondary" style="padding: 10px 12px; margin: 0; box-shadow: none;" title="Show/Hide Password">👁️</button>
+                </div>
+                <span style="font-size: 11px; color: var(--slate-500);">Used to sign in as Admin</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="adm-name">Full Name *</label>
+              <input type="text" id="adm-name" placeholder="e.g. DR. R. SENTHIL KUMAR" style="width: 100%; text-transform: uppercase;">
+            </div>
+
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+              <div class="form-group" style="flex: 1; min-width: 170px;">
+                <label for="adm-designation">Role / Designation *</label>
+                <input type="text" id="adm-designation" list="admin-designation-list" placeholder="e.g. Principal" style="width: 100%;">
+                <datalist id="admin-designation-list">
+                  <option value="Principal">
+                  <option value="Correspondent">
+                  <option value="Headmaster">
+                  <option value="Vice Principal">
+                  <option value="Academic Coordinator">
+                  <option value="Office Admin">
+                </datalist>
+              </div>
+
+              <div class="form-group" style="flex: 1; min-width: 170px;">
+                <label for="adm-phone">Contact Number (Optional)</label>
+                <input type="text" id="adm-phone" placeholder="+91 98765 43210" style="width: 100%;">
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="adm-status">Account Access Status</label>
+              <select id="adm-status" style="width: 100%;">
+                <option value="active">Active (Full Admin Access)</option>
+                <option value="inactive">Deactivated (Login Temporarily Blocked)</option>
+              </select>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 6px;">
+              <button onclick="handleSaveAdminAccount()" class="btn-primary" style="flex: 1;" id="adm-save-btn">
+                <span>➕ Create Admin Account</span>
+              </button>
+              <button onclick="resetAdminForm()" class="btn-secondary" style="margin: 0; padding: 11px 16px;">
+                <span>↺ Clear</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Admin Accounts Directory Card -->
+        <div class="modern-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin: 0;">
+                🛡️ Configured Admin Accounts
+              </h3>
+              <p style="font-size: 13px; color: var(--slate-500); margin: 4px 0 0 0;">
+                All accounts below have administrative portal access. Only Super Admin can manage them.
+              </p>
+            </div>
+            <button onclick="loadAdminUsers()" class="btn-secondary" style="font-size: 12.5px; padding: 7px 12px; margin: 0;">
+              🔄 Refresh
+            </button>
+          </div>
+
+          <div class="table-responsive-wrapper">
+            <table id="admins-table">
+              <thead>
+                <tr>
+                  <th style="width: 36px;">#</th>
+                  <th style="text-align: left;">Name &amp; Designation</th>
+                  <th style="text-align: left;">Username</th>
+                  <th style="text-align: left;">Password</th>
+                  <th>Privilege</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admins-tbody">
+                <tr><td colspan="7">Loading administrator accounts...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         TAB 8: AUDIT LOGS
+         ========================================================================= -->
+    <div id="tab-audit" class="tab-content">
+      <div class="modern-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin: 0;">
+              🛡️ System Security & Audit Activity Trail
+            </h3>
+            <p style="font-size: 13.5px; color: var(--slate-500); margin-top: 4px;">
+              Immutable audit history tracking administrative decisions, cohort promotions, and mark modifications.
+            </p>
+          </div>
+          <button onclick="loadAuditLogs()" class="btn-secondary" style="font-size: 13px;">
+            🔄 Refresh Audit Log
+          </button>
+        </div>
+
+        <div class="table-responsive-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 170px; text-align: left;">Timestamp</th>
+                <th style="text-align: left;">Actor & Role</th>
+                <th>Action Code</th>
+                <th>Target Entity</th>
+                <th style="text-align: left;">Metadata & Details</th>
+              </tr>
+            </thead>
+            <tbody id="audit-tbody">
+              <tr><td colspan="5">Loading audit records...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Add Student Admission Modal -->
+  <div id="studentModal" class="modal">
+    <div class="modal-content" style="max-width: 480px; text-align: left;">
+      <h3 style="margin-top: 0; font-size: 18px; font-weight: 800; color: var(--slate-900);">
+        ➕ New Student Admission Enrolment
+      </h3>
+      <div style="display: flex; flex-direction: column; gap: 14px; margin: 18px 0;">
+        <div class="form-group">
+          <label for="adm-student-name">Student Full Name *</label>
+          <input type="text" id="adm-student-name" placeholder="Enter student full name (e.g. S. PRAVEEN)" style="width: 100%; text-transform: uppercase;">
+          <span style="font-size: 11px; color: var(--slate-500); margin-top: 2px;">Sorted alphabetically before 1st exam; appended to end if exam marks already exist.</span>
+        </div>
+
+        <div style="display: flex; gap: 12px;">
+          <div class="form-group" style="flex: 1;">
+            <label for="adm-class">Standard *</label>
+            <select id="adm-class" style="width: 100%;">
+              <option value="6">6th Standard</option>
+              <option value="7">7th Standard</option>
+              <option value="8">8th Standard</option>
+              <option value="9">9th Standard</option>
+              <option value="10">10th Standard</option>
+              <option value="11">11th Standard</option>
+              <option value="12">12th Standard</option>
+            </select>
+          </div>
+          <div class="form-group" style="flex: 1;">
+            <label for="adm-sec">Section *</label>
+            <select id="adm-sec" style="width: 100%;">
+              <option value="A">Section A</option>
+              <option value="A1">Section A1</option>
+              <option value="B">Section B</option>
+              <option value="C">Section C</option>
+              <option value="D">Section D</option>
+              <option value="E">Section E</option>
+              <option value="F">Section F</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+        <button onclick="closeAddStudentModal()" class="btn-secondary">Cancel</button>
+        <button onclick="handleSaveNewStudent()" class="btn-primary">Enrol Student</button>
+      </div>
     </div>
   </div>
 
-  <div id="notification" class="notification">Action Successful!</div>
-
-  <div class="admin-container">
-    
-    <!-- Students Management Card -->
-    <div class="admin-card">
-      <div class="admin-header" style="flex-wrap: wrap; gap: 15px;">
-        <h2>👨‍🎓 Students Management <span id="academic-year-display" style="font-size: 16px; color: #64748b; font-weight: 500;"></span></h2>
-        <button class="btn-primary" onclick="promoteStudents()" title="Move all students up one grade level">🎓 Promote All Students</button>
-      </div>
-
-      <div class="controls-group">
-        <select id="student-class" onchange="loadStudents()">
-          <option value="">Select Class</option>
-          <option value="6">6th Standard</option>
-          <option value="7">7th Standard</option>
-          <option value="8">8th Standard</option>
-          <option value="9">9th Standard</option>
-          <option value="10">10th Standard</option>
-          <option value="11">11th Standard</option>
-          <option value="12">12th Standard</option>
-        </select>
-        <select id="student-section" onchange="loadStudents()">
-          <option value="">Select Section</option>
-          <option value="A">A</option>
-          <option value="A1">A1</option>
-          <option value="B">B</option>
-          <option value="C">C</option>
-          <option value="D">D</option>
-          <option value="E">E</option>
-          <option value="F">F</option>
-        </select>
-      </div>
-
-      <div id="students-list" class="list-container">
-        <!-- Students will load here -->
-        <p style="color:#94a3b8; font-style:italic;">Select a class and section to view students.</p>
-      </div>
-
-      <div class="add-form" id="add-student-form" style="display:none;">
-        <input type="text" id="new-student-name" placeholder="Enter New Student Name" style="flex-grow: 1;">
-        <button class="btn-primary" onclick="addStudent()">Add Student</button>
-      </div>
-    </div>
-
-    <!-- Teachers Management Card -->
-    <div class="admin-card">
-      <div class="admin-header">
-        <h2>👩‍🏫 Teachers Management</h2>
-      </div>
-
-      <div class="controls-group">
-        <select id="teacher-class" onchange="loadTeachers()">
-          <option value="">Select Class</option>
-          <option value="6">6th Standard</option>
-          <option value="7">7th Standard</option>
-          <option value="8">8th Standard</option>
-          <option value="9">9th Standard</option>
-          <option value="10">10th Standard</option>
-          <option value="11">11th Standard</option>
-          <option value="12">12th Standard</option>
-        </select>
-        <select id="teacher-section" onchange="loadTeachers()">
-          <option value="">Select Section</option>
-          <option value="A">A</option>
-          <option value="A1">A1</option>
-          <option value="B">B</option>
-          <option value="C">C</option>
-          <option value="D">D</option>
-          <option value="E">E</option>
-          <option value="F">F</option>
-        </select>
-      </div>
-
-      <div id="teachers-list" class="list-container">
-        <!-- Teachers will load here -->
-        <p style="color:#94a3b8; font-style:italic;">Select a class and section to view teachers.</p>
-      </div>
-
-      <div class="add-form" id="add-teacher-form" style="display:none; flex-wrap: wrap;">
-        <input type="text" id="new-teacher-subject" placeholder="Subject (e.g. TAMIL)">
-        <input type="text" id="new-teacher-name" placeholder="Teacher Name" style="flex-grow: 1;">
-        <button class="btn-primary" onclick="addTeacher()">Assign Teacher</button>
-      </div>
-    </div>
-
-    <!-- Alumni Directory Card -->
-    <div class="admin-card">
-      <div class="admin-header">
-        <h2>🎓 Alumni Directory</h2>
-      </div>
-
-      <div class="controls-group">
-        <select id="alumni-year" onchange="loadAlumni()">
-          <option value="">Select Passing Year</option>
-          <!-- Years loaded dynamically -->
-        </select>
-      </div>
-
-      <div id="alumni-list" style="display: block; width: 100%;">
-        <p style="color:#94a3b8; font-style:italic;">Select a passing year to view alumni.</p>
-      </div>
-    </div>
-    
-  </div>
-
-  <script src="studentsname.js"></script>
-  <script src="teachersname.js"></script>
+  <footer>&copy; 2025–2026 YOUNG TECHNOLOGY | Diamond Jubilee Higher Secondary School Portal</footer>
 
   <script>
-    const firebaseConfig = {
-      apiKey: "AIzaSyCeQ5M9dqhud_0WSD7P_Lry_jRTMY7ACws",
-      authDomain: "webpage-f7c87.firebaseapp.com",
-      projectId: "webpage-f7c87",
-      storageBucket: "webpage-f7c87.firebasestorage.app",
-      messagingSenderId: "270449608332",
-      appId: "1:270449608332:web:9da8a5339080801025dda9"
-    };
+    let currentPreviewData = null;
 
-    if (!firebase.apps.length) {
-        firebase.initializeApp(firebaseConfig);
-    }
-    const db = firebase.database();
-
-    // Internal states
-    let currentStudents = [];
-    let currentTeachers = {};
-
-    function showNotification(msg) {
-      const notif = document.getElementById('notification');
-      notif.innerText = msg;
-      notif.classList.add('show');
-      setTimeout(() => notif.classList.remove('show'), 3000);
-    }
-
-    // --- STUDENTS MANAGEMENT ---
-    function loadStudents() {
-      const cls = document.getElementById('student-class').value;
-      const sec = document.getElementById('student-section').value;
-      const container = document.getElementById('students-list');
-      const addForm = document.getElementById('add-student-form');
-
-      if (!cls || !sec) {
-        container.innerHTML = '<p style="color:#94a3b8; font-style:italic;">Select a class and section to view students.</p>';
-        addForm.style.display = 'none';
-        return;
-      }
-
-      db.ref(`settings/students/${cls}/${sec}`).once('value', snapshot => {
-        let data = snapshot.val();
-        
-        // Fallback to JS file if DB is empty
-        if (!data && students[cls] && students[cls][sec]) {
-           data = students[cls][sec];
-           // Save to DB so we can edit it
-           db.ref(`settings/students/${cls}/${sec}`).set(data);
+    document.addEventListener('DOMContentLoaded', () => {
+      DJHSS.init().then(() => {
+        const user = DJHSS.getCurrentUser();
+        if (!user || (user.role !== 'admin' && user.role !== 'super_admin')) {
+          // If not admin, redirect to home
+          alert('Administrator privileges required to access this portal.');
+          window.location.href = 'index.html';
+          return;
         }
 
-        currentStudents = data || [];
-        renderStudents();
-        addForm.style.display = 'flex';
+        const roleBadgeLabel = user.role === 'super_admin'
+          ? 'SUPER ADMIN'
+          : ((user.designation || 'ADMIN').toUpperCase());
+        document.getElementById('admin-user-badge').textContent = `${user.displayName} (${roleBadgeLabel})`;
+
+        // Show Admin Accounts management tab strictly for Super Admin
+        const adminsTabBtn = document.getElementById('tab-btn-admins');
+        if (adminsTabBtn) {
+          adminsTabBtn.style.display = DJHSS.isSuperAdmin() ? 'inline-flex' : 'none';
+        }
+        loadInitialAdminData();
+      });
+    });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast-notif');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3200);
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+      event.currentTarget.classList.add('active');
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.add('active');
+
+      if (tabId === 'audit') loadAuditLogs();
+      if (tabId === 'students') loadStudentEnrolments();
+      if (tabId === 'teachers') loadTeachersData();
+      if (tabId === 'alumni') loadAlumniDirectory();
+      if (tabId === 'admins') {
+        if (!DJHSS.isSuperAdmin()) {
+          alert('Only the Super Admin can manage administrator accounts.');
+          return;
+        }
+        loadAdminUsers();
+      }
+    }
+
+    function loadInitialAdminData() {
+      loadAcademicYearsList();
+      loadSubjectsMasterList();
+      loadTeachersData();
+      loadAlumniDirectory();
+      if (DJHSS.isSuperAdmin()) loadAdminUsers();
+      loadAuditLogs();
+    }
+
+    // =========================================================================
+    // 1. ACADEMIC YEARS
+    // =========================================================================
+    function loadAcademicYearsList() {
+      DJHSS.getAcademicYears().then(years => {
+        const tbody = document.getElementById('ay-table-body');
+        const assignSelect = document.getElementById('assign-ay');
+        const workloadAySelect = document.getElementById('workload-ay-filter');
+        const stuAySelect = document.getElementById('stu-filter-ay');
+        const promoSrc = document.getElementById('promo-source-year');
+        const promoDst = document.getElementById('promo-dest-year');
+
+        tbody.innerHTML = '';
+        assignSelect.innerHTML = '';
+        if (workloadAySelect) workloadAySelect.innerHTML = '';
+        stuAySelect.innerHTML = '';
+        promoSrc.innerHTML = '';
+        promoDst.innerHTML = '';
+
+        years.forEach(y => {
+          const badgeClass = y.status === 'Active' ? 'table-badge-active' : y.status === 'Closed' ? 'table-badge-closed' : 'table-badge-draft';
+
+          tbody.innerHTML += `
+            <tr>
+              <td style="font-weight: 700; color: var(--slate-900); text-align: left;">
+                ${y.year} ${y.isCurrent ? '<span style="font-size: 11px; color: var(--primary-600); font-weight: 800;">(CURRENT)</span>' : ''}
+              </td>
+              <td><span class="${badgeClass}">${y.status}</span></td>
+              <td>
+                <div style="display: flex; gap: 6px; justify-content: center;">
+                  ${y.status !== 'Active' ? `<button class="btn-primary" style="padding: 4px 10px; font-size: 12px;" onclick="setActiveYear('${y.id}')">Make Active</button>` : ''}
+                  ${y.status === 'Active' ? `<button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="closeYear('${y.id}')">Lock/Close</button>` : ''}
+                </div>
+              </td>
+            </tr>
+          `;
+
+          const opt = `<option value="${y.id}">${y.year} (${y.status})</option>`;
+          const optSel = `<option value="${y.id}" ${y.isCurrent || y.status === 'Active' ? 'selected' : ''}>${y.year} (${y.status})</option>`;
+          assignSelect.innerHTML += optSel;
+          if (workloadAySelect) workloadAySelect.innerHTML += optSel;
+          stuAySelect.innerHTML += optSel;
+          promoSrc.innerHTML += opt;
+          promoDst.innerHTML += opt;
+        });
+
+        loadFacultyWorkloadSummary();
       });
     }
 
-    function renderStudents() {
-      const container = document.getElementById('students-list');
-      container.innerHTML = '';
-      if(currentStudents.length === 0) {
-        container.innerHTML = '<p style="color:#94a3b8;">No students found in this section.</p>';
+    function handleCreateAcademicYear() {
+      const name = document.getElementById('new-ay-name').value.trim();
+      const start = document.getElementById('new-ay-start').value;
+      const end = document.getElementById('new-ay-end').value;
+      const status = document.getElementById('new-ay-status').value;
+
+      if (!name) return alert('Please enter an Academic Year Name (e.g. 2026-2027).');
+
+      DJHSS.createAcademicYear(name, start, end, status).then(() => {
+        showToast('Academic Year Created!');
+        document.getElementById('new-ay-name').value = '';
+        loadAcademicYearsList();
+      });
+    }
+
+    function setActiveYear(id) {
+      if (!confirm('Make this academic session the primary active session?')) return;
+      DJHSS.setActiveYear(id).then(() => {
+        showToast('Active Academic Session Updated!');
+        loadAcademicYearsList();
+      });
+    }
+
+    function closeYear(id) {
+      if (!confirm('Close this academic year? Marks will be locked against modifications.')) return;
+      DJHSS.updateAcademicYearStatus(id, 'Closed').then(() => {
+        showToast('Academic Year Closed & Locked!');
+        loadAcademicYearsList();
+      });
+    }
+
+    function handleIngestHistorical2024_2025() {
+      const statusEl = document.getElementById("historical-ingest-status");
+      statusEl.innerHTML = "⏳ Fetching 2024-25.json backup archive...";
+
+      fetch("2024-25.json")
+        .then(r => {
+          if (!r.ok) throw new Error("Could not load 2024-25.json");
+          return r.json();
+        })
+        .then(data => {
+          statusEl.innerHTML = "⏳ Ingesting into marks_ledger/AY_2024_2025...";
+          return DJHSS.ingestHistoricalArchive("AY_2024_2025", data);
+        })
+        .then(res => {
+          statusEl.innerHTML = `✅ Successfully synchronized ${res.count} exam sets to AY_2024_2025!`;
+          showToast(`Ingested ${res.count} historical mark sets!`);
+          setTimeout(() => { statusEl.innerHTML = ""; }, 6000);
+        })
+        .catch(err => {
+          console.error("Historical ingest failed:", err);
+          statusEl.innerHTML = `❌ Ingestion error: ${err.message}`;
+        });
+    }
+
+    // =========================================================================
+    // 2. SUBJECTS MASTER
+    // =========================================================================
+    function loadSubjectsMasterList() {
+      DJHSS.getSubjectsMaster().then(subs => {
+        const tbody = document.getElementById('subjects-master-tbody');
+        tbody.innerHTML = '';
+        subs.forEach(s => {
+          tbody.innerHTML += `
+            <tr>
+              <td><span class="stat-pill-sm">${s.code}</span></td>
+              <td style="font-weight: 700; color: var(--slate-800); text-align: left;">${s.name}</td>
+              <td>${s.maxMarks || 100}</td>
+              <td style="color: var(--success-600); font-weight: 700;">${s.passMarks || 35}</td>
+            </tr>
+          `;
+        });
+        updateAssignSubjects();
+      });
+    }
+
+    function handleSaveSubject() {
+      const code = document.getElementById('sub-code').value.trim();
+      const name = document.getElementById('sub-name').value.trim();
+      const maxMarks = parseInt(document.getElementById('sub-max').value, 10);
+      const passMarks = parseInt(document.getElementById('sub-pass').value, 10);
+
+      if (!code || !name) return alert('Please enter both subject code and full name.');
+
+      DJHSS.saveSubjectMaster({ code, name, maxMarks, passMarks }).then(() => {
+        showToast('Subject Master Saved!');
+        document.getElementById('sub-code').value = '';
+        document.getElementById('sub-name').value = '';
+        loadSubjectsMasterList();
+      });
+    }
+
+    // =========================================================================
+    // 3. FACULTY MASTER & TEACHER LOGIN ACCOUNTS (CRUD)
+    // =========================================================================
+    let cachedTeacherUsers = [];
+
+    function loadTeachersData() {
+      DJHSS.getTeacherUsers().then(teachers => {
+        cachedTeacherUsers = teachers || [];
+        const tbody = document.getElementById('teachers-tbody');
+        const assignTeacherSelect = document.getElementById('assign-teacher-select');
+        const datalist = document.getElementById('existing-teachers-list');
+
+        tbody.innerHTML = '';
+        assignTeacherSelect.innerHTML = '<option value="">-- Choose Faculty Member --</option>';
+        if (datalist) datalist.innerHTML = '';
+
+        // Collect names for datalist & assignments
+        const allKnownNames = new Set();
+
+        if (cachedTeacherUsers.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="color: var(--slate-400); padding: 30px; font-style: italic;">No individual teacher accounts created yet. Use the form above to add credentials for teachers.</td></tr>';
+        }
+
+        cachedTeacherUsers.forEach((t, idx) => {
+          allKnownNames.add(t.displayName);
+          const badgeClass = t.isActive ? 'table-badge-active' : 'table-badge-closed';
+          const statusText = t.isActive ? 'ACTIVE' : 'DEACTIVATED';
+          const nextStatus = !t.isActive;
+
+          tbody.innerHTML += `
+            <tr>
+              <td style="color: var(--slate-400); font-weight: 600;">${idx + 1}</td>
+              <td style="font-weight: 700; color: var(--slate-900); text-align: left;">
+                👤 ${t.displayName}
+              </td>
+              <td style="text-align: left;">
+                <span class="badge-tag" style="background:#eff6ff; color:#2563eb; position: static; font-size: 12px; font-weight: 700;">
+                  ${t.username}
+                </span>
+              </td>
+              <td style="text-align: left; font-family: monospace; font-size: 13px;">
+                <span id="pwd-val-${idx}" data-pwd="${t.password}">••••••••</span>
+                <button type="button" class="btn-secondary" style="padding: 2px 7px; font-size: 11px; margin-left: 6px; box-shadow: none;" onclick="toggleTablePasswordVisibility(${idx})" title="Show/Hide Password">👁️</button>
+              </td>
+              <td style="text-align: left; font-size: 13px; color: var(--slate-700);">
+                ${t.phone ? `<div style="font-weight: 600;">📞 ${t.phone}</div>` : '<span style="color:#94a3b8; font-size:12px;">No contact</span>'}
+              </td>
+              <td><span class="${badgeClass}">${statusText}</span></td>
+              <td>
+                <div style="display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;">
+                  <button class="btn-primary" style="padding: 4px 9px; font-size: 12px; margin: 0; box-shadow: none;" onclick="editTeacherAccount('${t.username}')" title="Edit Teacher Account">
+                    ✏️ Edit
+                  </button>
+                  <button class="${t.isActive ? 'btn-secondary' : 'btn-success'}" style="padding: 4px 8px; font-size: 11.5px; margin: 0; box-shadow: none;" onclick="toggleTeacherStatus('${t.username}', ${nextStatus})" title="${t.isActive ? 'Deactivate Account' : 'Activate Account'}">
+                    ${t.isActive ? '🔒 Lock' : '🔓 Unlock'}
+                  </button>
+                  <button class="btn-danger" style="padding: 4px 8px; font-size: 11.5px; margin: 0; box-shadow: none;" onclick="deleteTeacherAccount('${t.username}')" title="Delete Account">
+                    🗑️
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+
+          assignTeacherSelect.innerHTML += `<option value="${t.displayName}">${t.displayName} (@${t.username})</option>`;
+        });
+
+        // Load faculty names strictly from Firebase teachers_master (no local data)
+        const addFacultyOption = (rawName) => {
+          const name = (rawName || '').trim().toUpperCase();
+          if (name && !allKnownNames.has(name)) {
+            allKnownNames.add(name);
+            assignTeacherSelect.innerHTML += `<option value="${name}">${name}</option>`;
+          }
+        };
+
+        DJHSS.getTeachersMaster().catch(() => []).then(masterList => {
+          (masterList || [])
+            .filter(m => m && m.name && m.isActive !== false)
+            .map(m => String(m.name).trim().toUpperCase())
+            .filter(Boolean)
+            .sort((a, b) => a.localeCompare(b, 'en'))
+            .forEach(addFacultyOption);
+
+          // Fill datalist
+          if (datalist) {
+            Array.from(allKnownNames)
+              .sort((a, b) => a.localeCompare(b, 'en'))
+              .forEach(n => {
+                datalist.innerHTML += `<option value="${n}">`;
+              });
+          }
+        });
+      });
+    }
+
+    function toggleFormPasswordVisibility() {
+      const pwdInput = document.getElementById('tch-password');
+      if (pwdInput.type === 'password') {
+        pwdInput.type = 'text';
+      } else {
+        pwdInput.type = 'password';
+      }
+    }
+
+    function toggleTablePasswordVisibility(idx) {
+      const span = document.getElementById(`pwd-val-${idx}`);
+      if (!span) return;
+      const actual = span.dataset.pwd || '';
+      if (span.textContent === '••••••••') {
+        span.textContent = actual;
+        span.style.color = '#2563eb';
+        span.style.fontWeight = '700';
+      } else {
+        span.textContent = '••••••••';
+        span.style.color = '';
+        span.style.fontWeight = '';
+      }
+    }
+
+    function handleSaveTeacherAccount() {
+      const usernameInput = document.getElementById('tch-username');
+      const username = usernameInput.value.trim().toLowerCase();
+      const password = document.getElementById('tch-password').value.trim();
+      const displayName = document.getElementById('tch-name').value.trim().toUpperCase();
+      const phone = document.getElementById('tch-phone').value.trim();
+      const isActive = document.getElementById('tch-status').value === 'active';
+
+      if (!username) return alert('Username is required (lowercase alphanumeric, e.g. gomathi).');
+      if (!password) return alert('Password is required for the teacher login account.');
+      if (!displayName) return alert('Teacher Full Name is required.');
+
+      DJHSS.saveTeacherUser({
+        username: username,
+        password: password,
+        displayName: displayName,
+        email: '',
+        phone: phone,
+        isActive: isActive
+      }).then(() => {
+        showToast(`Teacher Account "${username}" Saved!`);
+        resetTeacherForm();
+        loadTeachersData();
+      }).catch(err => {
+        alert('Failed to save teacher account: ' + err.message);
+      });
+    }
+
+    function editTeacherAccount(username) {
+      const t = cachedTeacherUsers.find(u => u.username === username);
+      if (!t) return;
+
+      document.getElementById('tch-username').value = t.username;
+      document.getElementById('tch-password').value = t.password;
+      document.getElementById('tch-name').value = t.displayName;
+      document.getElementById('tch-phone').value = t.phone || '';
+      document.getElementById('tch-status').value = t.isActive ? 'active' : 'inactive';
+
+      const saveBtn = document.getElementById('tch-save-btn');
+      saveBtn.innerHTML = '<span>💾 Update Teacher Account</span>';
+      saveBtn.style.background = 'linear-gradient(135deg, #059669 0%, #047857 100%)';
+
+      // Scroll to form smoothly
+      document.getElementById('tch-username').focus();
+      document.getElementById('tch-username').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function toggleTeacherStatus(username, newStatus) {
+      const actionText = newStatus ? 'Reactivate' : 'Deactivate';
+      if (!confirm(`${actionText} login account for teacher "${username}"?`)) return;
+
+      DJHSS.toggleTeacherUserStatus(username, newStatus).then(() => {
+        showToast(`Account status updated to ${newStatus ? 'ACTIVE' : 'DEACTIVATED'}!`);
+        loadTeachersData();
+      }).catch(err => {
+        alert('Status update failed: ' + err.message);
+      });
+    }
+
+    function deleteTeacherAccount(username) {
+      if (!confirm(`⚠️ Are you sure you want to permanently delete the login account for teacher "${username}"?\n\nThey will no longer be able to log in.`)) return;
+
+      DJHSS.deleteTeacherUser(username).then(() => {
+        showToast(`Teacher account "${username}" deleted!`);
+        loadTeachersData();
+      }).catch(err => {
+        alert('Delete failed: ' + err.message);
+      });
+    }
+
+    function resetTeacherForm() {
+      document.getElementById('tch-username').value = '';
+      document.getElementById('tch-password').value = '';
+      document.getElementById('tch-name').value = '';
+      document.getElementById('tch-phone').value = '';
+      document.getElementById('tch-status').value = 'active';
+
+      const saveBtn = document.getElementById('tch-save-btn');
+      saveBtn.innerHTML = '<span>➕ Create Teacher Account</span>';
+      saveBtn.style.background = '';
+    }
+
+    function filterTeachersTable() {
+      const q = (document.getElementById('teacherSearch').value || '').trim().toUpperCase();
+      const rows = document.querySelectorAll('#teachers-tbody tr');
+      rows.forEach(row => {
+        const text = row.innerText || row.textContent || '';
+        row.style.display = text.toUpperCase().includes(q) ? '' : 'none';
+      });
+    }
+
+    function updateAssignSubjects() {
+      const cls = parseInt(document.getElementById('assign-class').value, 10);
+      const sec = document.getElementById('assign-section').value;
+      const subSelect = document.getElementById('assign-subject-select');
+      const subjects = DJHSS.getStandardSubjects(cls, sec);
+
+      subSelect.innerHTML = '<option value="">-- Class Teacher Only (No Subject) --</option>';
+      subjects.forEach(s => {
+        subSelect.innerHTML += `<option value="${s}">${s}</option>`;
+      });
+    }
+
+    function handleSaveAssignment() {
+      const ayId = document.getElementById('assign-ay').value;
+      const cls = document.getElementById('assign-class').value;
+      const sec = document.getElementById('assign-section').value;
+      const teacher = document.getElementById('assign-teacher-select').value;
+      const subject = document.getElementById('assign-subject-select').value;
+      const isClassTeacher = document.getElementById('assign-is-classteacher').checked;
+
+      if (!teacher) return alert('Please select a faculty member.');
+      if (!subject && !isClassTeacher) return alert('Please select a subject or check Class Teacher.');
+
+      DJHSS.saveTeacherAssignment(ayId, cls, sec, subject, teacher, isClassTeacher).then(() => {
+        showToast('Teaching Workload Assigned!');
+        loadFacultyWorkloadSummary();
+      });
+    }
+
+    function loadFacultyWorkloadSummary() {
+      const tbody = document.getElementById('workload-summary-tbody');
+      const aySel = document.getElementById('workload-ay-filter');
+      if (!tbody) return;
+      const ayId = (aySel && aySel.value) || 'AY_2026_2027';
+      tbody.innerHTML = '<tr><td colspan="7" style="color: var(--slate-400);">Loading faculty workload summary...</td></tr>';
+
+      DJHSS.getFacultyWorkloadSummary(ayId).then(summary => {
+        tbody.innerHTML = '';
+        if (!summary || summary.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="color: var(--slate-400); padding: 24px;">No faculty records found.</td></tr>';
+          return;
+        }
+        summary.forEach((f, idx) => {
+          const classChips = f.classes.length
+            ? f.classes.map(c => `<span class="workload-chip">${c}</span>`).join('')
+            : '<span style="color: var(--slate-400); font-size: 12px;">Not assigned</span>';
+          const subjChips = f.subjects.length
+            ? f.subjects.map(s => `<span class="workload-chip subj">${s}</span>`).join('')
+            : '<span style="color: var(--slate-400); font-size: 12px;">Not assigned</span>';
+          const ctChips = f.classTeacherOf.length
+            ? f.classTeacherOf.map(c => `<span class="workload-chip ct">★ ${c}</span>`).join('')
+            : '<span style="color: var(--slate-400); font-size: 12px;">—</span>';
+
+          tbody.innerHTML += `
+            <tr>
+              <td class="col-num" style="color: var(--slate-400); font-weight: 600;">${idx + 1}</td>
+              <td class="col-left" style="font-weight: 700; color: var(--slate-900);">👤 ${f.name}</td>
+              <td class="col-num" style="font-weight: 800; color: var(--primary-700); font-size: 15px;">${f.totalClasses}</td>
+              <td class="col-left">${classChips}</td>
+              <td class="col-num" style="font-weight: 800; color: #5b21b6; font-size: 15px;">${f.totalSubjects}</td>
+              <td class="col-left">${subjChips}</td>
+              <td class="col-left">${ctChips}</td>
+            </tr>
+          `;
+        });
+        filterWorkloadTable();
+      }).catch(err => {
+        tbody.innerHTML = `<tr><td colspan="7" style="color: var(--danger-600);">Error loading workload: ${err.message}</td></tr>`;
+      });
+    }
+
+    function filterWorkloadTable() {
+      const inp = document.getElementById('workloadSearch');
+      if (!inp) return;
+      const q = (inp.value || '').trim().toUpperCase();
+      document.querySelectorAll('#workload-summary-tbody tr').forEach(r => {
+        const txt = (r.innerText || r.textContent || '').toUpperCase();
+        r.style.display = txt.includes(q) ? '' : 'none';
+      });
+    }
+
+    // =========================================================================
+    // 4. STUDENTS ENROLMENT & PARENT ACCESS APPROVAL
+    // =========================================================================
+    function loadStudentEnrolments() {
+      const ayId = document.getElementById('stu-filter-ay').value || 'AY_2026_2027';
+      const cls = document.getElementById('stu-filter-class').value;
+      const sec = document.getElementById('stu-filter-sec').value;
+      const tbody = document.getElementById('students-tbody');
+
+      tbody.innerHTML = '<tr><td colspan="7">Loading enrolments...</td></tr>';
+
+      DJHSS.getEnrolments(ayId, cls, sec).then(list => {
+        tbody.innerHTML = '';
+        if (!list || list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="color: var(--slate-400);">No students enrolled for this class and section.</td></tr>';
+          return;
+        }
+
+        list.forEach((s, idx) => {
+          const statusBadge = s.status === 'tc' ? '<span class="table-badge-draft">TC</span>' : '<span class="table-badge-active">ENROLLED</span>';
+          const approved = s.parentViewApproved === true;
+          const safeRoll = String(s.rollNo || '').replace(/"/g, '&quot;');
+          const safePhone = String(s.parentPhone || '').replace(/"/g, '&quot;');
+          tbody.innerHTML += `
+            <tr>
+              <td class="col-num" style="font-weight: 700; color: var(--slate-500);">${idx + 1}</td>
+              <td class="col-left" style="font-weight: 700; color: var(--slate-900);">${s.name}</td>
+              <td class="col-num">
+                <input type="text" id="stu-roll-${idx}" value="${safeRoll}" placeholder="e.g. ${cls}${sec}${String(idx + 1).padStart(2, '0')}" style="width: 96px; padding: 5px 8px; font-size: 12.5px; text-transform: uppercase;">
+              </td>
+              <td class="col-num">
+                <input type="tel" id="stu-phone-${idx}" value="${safePhone}" placeholder="10-digit mobile" maxlength="12" inputmode="tel" style="width: 128px; padding: 5px 8px; font-size: 12.5px;">
+              </td>
+              <td class="col-num">
+                <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-size:12px; font-weight:700; color:${approved ? '#059669' : '#64748b'};">
+                  <input type="checkbox" id="stu-approve-${idx}" ${approved ? 'checked' : ''} style="width:16px; height:16px; cursor:pointer;">
+                  <span>${approved ? 'Approved' : 'Hidden'}</span>
+                </label>
+              </td>
+              <td>${statusBadge}</td>
+              <td>
+                <div style="display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;">
+                  <button class="btn-primary" style="padding: 4px 9px; font-size: 11.5px; margin: 0;" onclick="saveStudentParentAccess('${ayId}', '${cls}', '${sec}', ${idx})">💾 Save</button>
+                  ${s.status !== 'tc' ? `<button class="btn-secondary" style="padding: 4px 8px; font-size: 11.5px; margin: 0; color: var(--danger-600);" onclick="setStudentTC('${ayId}', '${cls}', '${sec}', ${idx})">TC</button>` : ''}
+                </div>
+              </td>
+            </tr>
+          `;
+        });
+      });
+    }
+
+    function saveStudentParentAccess(ayId, cls, sec, idx) {
+      const rollNo = (document.getElementById(`stu-roll-${idx}`).value || '').trim();
+      const parentPhone = (document.getElementById(`stu-phone-${idx}`).value || '').trim();
+      const parentViewApproved = document.getElementById(`stu-approve-${idx}`).checked;
+
+      DJHSS.updateStudentParentAccess(ayId, cls, sec, idx, {
+        rollNo,
+        parentPhone,
+        parentViewApproved
+      }).then(() => {
+        showToast(`Saved parent access (${parentViewApproved ? 'Approved' : 'Hidden'})!`);
+        loadStudentEnrolments();
+      }).catch(err => {
+        alert(err.message || 'Could not update student parent access.');
+      });
+    }
+
+    function handleBulkParentApprove(approved) {
+      const ayId = document.getElementById('stu-filter-ay').value || 'AY_2026_2027';
+      const cls = document.getElementById('stu-filter-class').value;
+      const sec = document.getElementById('stu-filter-sec').value;
+      const label = approved ? 'APPROVE parent mark viewing' : 'HIDE marks from parents';
+      if (!confirm(`${label} for ALL active students in ${cls}th Standard - Section ${sec}?`)) return;
+      DJHSS.bulkApproveParentView(ayId, cls, sec, approved).then(count => {
+        showToast(`${count} student(s) ${approved ? 'approved for parent view' : 'hidden from parents'}!`);
+        loadStudentEnrolments();
+      }).catch(err => alert(err.message));
+    }
+
+    function openAddStudentModal() {
+      document.getElementById('studentModal').style.display = 'flex';
+    }
+
+    function closeAddStudentModal() {
+      document.getElementById('studentModal').style.display = 'none';
+    }
+
+    function handleSaveNewStudent() {
+      const ayId = document.getElementById('stu-filter-ay').value || 'AY_2025_2026';
+      const name = document.getElementById('adm-student-name').value.trim().toUpperCase();
+      const cls = parseInt(document.getElementById('adm-class').value, 10);
+      const sec = document.getElementById('adm-sec').value;
+
+      if (!name) return alert('Student Name is required.');
+
+      DJHSS.addStudentToClass(ayId, cls, sec, name).then(res => {
+        const info = res.appendedToEnd 
+          ? `Student "${name}" added to the end of the class (marks already exist for previous exams).`
+          : `Student "${name}" added and sorted alphabetically (no marks entered yet).`;
+        showToast(info);
+        closeAddStudentModal();
+        document.getElementById('adm-student-name').value = '';
+        loadStudentEnrolments();
+      }).catch(err => {
+        alert('Failed to enrol student: ' + err.message);
+      });
+    }
+
+    function setStudentTC(ayId, cls, sec, idx) {
+      if (!confirm('Mark this student with TC / Withdrawn status? Their historical exam marks will be preserved.')) return;
+      DJHSS.updateStudentStatus(ayId, cls, sec, idx, 'tc').then(() => {
+        showToast('Student status set to TC.');
+        loadStudentEnrolments();
+      });
+    }
+
+    // =========================================================================
+    // 5. PROMOTION CENTRE
+    // =========================================================================
+    function handlePreviewPromotion() {
+      const srcYear = document.getElementById('promo-source-year').value;
+      const dstYear = document.getElementById('promo-dest-year').value;
+
+      if (srcYear === dstYear) {
+        return alert('Source and Destination Academic Sessions must be different.');
+      }
+
+      DJHSS.previewPromotion(srcYear, dstYear).then(preview => {
+        currentPreviewData = preview;
+        document.getElementById('promotion-preview-wrap').style.display = 'block';
+
+        const count10 = preview.alumni.filter(a => String(a.lastClass) === '10').length;
+        const count12 = preview.alumni.filter(a => String(a.lastClass) === '12').length;
+
+        document.getElementById('promo-count-promoted').textContent = preview.promotions.length;
+        document.getElementById('promo-count-alumni-10').textContent = count10;
+        document.getElementById('promo-count-alumni-12').textContent = count12;
+        document.getElementById('promo-count-excluded').textContent = preview.excluded.length;
+
+        const tbody = document.getElementById('promo-preview-tbody');
+        tbody.innerHTML = '';
+
+        preview.promotions.forEach((p, idx) => {
+          tbody.innerHTML += `
+            <tr>
+              <td style="color: var(--slate-400); font-weight: 700;">${idx + 1}</td>
+              <td style="font-weight: 700; text-align: left; color: var(--slate-900);">${p.name}</td>
+              <td>${p.currentClass}th - Section ${p.currentSection}</td>
+              <td><strong style="color: var(--primary-700);">${p.nextClass}th Standard</strong></td>
+              <td>
+                <select id="promo-target-sec-${idx}" style="padding: 4px 8px; font-size: 13px;">
+                  <option value="${p.proposedSection}" selected>Section ${p.proposedSection}</option>
+                  <option value="A">Section A</option>
+                  <option value="A1">Section A1</option>
+                  <option value="B">Section B</option>
+                  <option value="C">Section C</option>
+                  <option value="D">Section D</option>
+                  <option value="E">Section E</option>
+                  <option value="F">Section F</option>
+                </select>
+              </td>
+              <td>
+                <label style="font-size: 12px; cursor: pointer;">
+                  <input type="checkbox" id="promo-retain-${idx}" onchange="toggleRetain(${idx})"> Retain in ${p.currentClass}th
+                </label>
+              </td>
+            </tr>
+          `;
+        });
+      });
+    }
+
+    function toggleRetain(idx) {
+      if (currentPreviewData && currentPreviewData.promotions[idx]) {
+        currentPreviewData.promotions[idx].isRetained = document.getElementById(`promo-retain-${idx}`).checked;
+      }
+    }
+
+    function handleExecutePromotion() {
+      if (!currentPreviewData) return;
+      const srcYear = document.getElementById('promo-source-year').value;
+      const dstYear = document.getElementById('promo-dest-year').value;
+
+      if (!confirm(`Confirm execution of cohort promotion from ${srcYear} into ${dstYear}? 10th & 12th standard students will graduate into Alumni archives.`)) return;
+
+      // Update target sections from dropdowns
+      currentPreviewData.promotions.forEach((p, idx) => {
+        const secSel = document.getElementById(`promo-target-sec-${idx}`);
+        if (secSel) p.proposedSection = secSel.value;
+      });
+
+      DJHSS.executePromotion(srcYear, dstYear, currentPreviewData.promotions, currentPreviewData.alumni, srcYear)
+        .then(() => {
+          alert('Promotion executed successfully! Students have been rolled over into destination academic session.');
+          document.getElementById('promotion-preview-wrap').style.display = 'none';
+          loadAlumniDirectory();
+        })
+        .catch(err => {
+          alert('Error during rollover: ' + err.message);
+        });
+    }
+
+    // =========================================================================
+    // 6. ALUMNI DIRECTORY & ARCHIVE VIEWER
+    // =========================================================================
+    let cachedAlumniList = [];
+
+    function loadAlumniDirectory() {
+      const tbody = document.getElementById('alumni-tbody');
+      if (!tbody) return;
+      tbody.innerHTML = '<tr><td colspan="7">Loading alumni archives from cloud RTDB...</td></tr>';
+
+      DJHSS.getAlumniArchive().then(list => {
+        cachedAlumniList = list || [];
+        renderAlumniTable();
+      }).catch(err => {
+        console.error("Alumni load error:", err);
+        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--danger-600);">Error loading alumni: ${err.message}</td></tr>`;
+      });
+    }
+
+    function renderAlumniTable() {
+      const yearFilter = document.getElementById('alumni-filter-year') ? document.getElementById('alumni-filter-year').value : 'ALL';
+      const cohortFilter = document.getElementById('alumni-filter-cohort') ? document.getElementById('alumni-filter-cohort').value : 'ALL';
+      const searchFilter = (document.getElementById('alumni-search') ? document.getElementById('alumni-search').value : '').trim().toUpperCase();
+      const tbody = document.getElementById('alumni-tbody');
+      if (!tbody) return;
+
+      let filtered = cachedAlumniList.filter(item => {
+        if (yearFilter !== 'ALL' && item.yearKey !== yearFilter) return false;
+        if (cohortFilter !== 'ALL' && String(item.lastClass) !== String(cohortFilter)) return false;
+        if (searchFilter && !item.name.toUpperCase().includes(searchFilter)) return false;
+        return true;
+      });
+
+      // Update KPI counts
+      const count10 = cachedAlumniList.filter(a => String(a.lastClass) === '10').length;
+      const count12 = cachedAlumniList.filter(a => String(a.lastClass) === '12').length;
+      if (document.getElementById('alumni-stat-total')) document.getElementById('alumni-stat-total').textContent = cachedAlumniList.length;
+      if (document.getElementById('alumni-stat-10')) document.getElementById('alumni-stat-10').textContent = count10;
+      if (document.getElementById('alumni-stat-12')) document.getElementById('alumni-stat-12').textContent = count12;
+
+      tbody.innerHTML = '';
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:var(--slate-400); padding:28px;">No alumni records found matching the selected filters.</td></tr>';
         return;
       }
 
-      currentStudents.sort().forEach((student, index) => {
-        container.innerHTML += `
-          <div class="list-item">
-            <span>${student}</span>
-            <div style="display: flex; gap: 5px;">
-              <button class="btn-primary" style="padding: 6px 12px; font-size: 13px;" onclick="editStudent(${index})">Edit</button>
-              <button class="btn-danger" style="padding: 6px 12px; font-size: 13px;" onclick="removeStudent(${index})">Remove</button>
-            </div>
-          </div>
+      filtered.forEach((a, idx) => {
+        const is10th = String(a.lastClass) === '10';
+        const levelBadge = is10th
+          ? '<span class="table-badge-active" style="background:#ecfdf5; color:#047857;">📜 10th SSLC Passout</span>'
+          : '<span class="table-badge-active" style="background:#f5f3ff; color:#6d28d9;">🏛️ 12th HSC Graduate</span>';
+
+        tbody.innerHTML += `
+          <tr>
+            <td style="color:var(--slate-400); font-weight:700;">${idx + 1}</td>
+            <td style="font-weight:700; color:var(--slate-900); text-align:left;">🎓 ${a.name}</td>
+            <td>${levelBadge}</td>
+            <td style="font-weight:600;">${a.lastClass}th Standard</td>
+            <td>Section ${a.lastSection}</td>
+            <td style="font-weight:600; color:var(--primary-700);">${a.yearLabel}</td>
+            <td><span class="table-badge-active">Graduated</span></td>
+          </tr>
         `;
       });
     }
 
-    function editStudent(index) {
-      const newName = prompt("Edit Student Name:", currentStudents[index]);
-      if (newName !== null && newName.trim() !== "") {
-        currentStudents[index] = newName.trim().toUpperCase();
-        const cls = document.getElementById('student-class').value;
-        const sec = document.getElementById('student-section').value;
-        db.ref(\`settings/students/\${cls}/\${sec}\`).set(currentStudents).then(() => {
-          renderStudents();
-          showNotification("Student Updated!");
+    // =========================================================================
+    // 7. AUDIT LOGS
+    // =========================================================================
+    // 7. ADMIN ACCOUNTS MANAGEMENT (SUPER ADMIN ONLY)
+    // =========================================================================
+    let cachedAdminUsers = [];
+
+    function loadAdminUsers() {
+      if (!DJHSS.isSuperAdmin()) return;
+      DJHSS.getAdminUsers().then(admins => {
+        cachedAdminUsers = admins || [];
+        const tbody = document.getElementById('admins-tbody');
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        if (cachedAdminUsers.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="color: var(--slate-400); padding: 24px;">No administrator accounts found.</td></tr>';
+          return;
+        }
+
+        cachedAdminUsers.forEach((a, idx) => {
+          const isSuper = a.role === 'super_admin' || a.username === 'admin';
+          const statusBadge = a.isActive ? 'table-badge-active' : 'table-badge-closed';
+          const statusText = a.isActive ? 'ACTIVE' : 'LOCKED';
+          const privBadge = isSuper
+            ? '<span style="background:#fef3c7; color:#92400e; padding:3px 8px; border-radius:9999px; font-size:11px; font-weight:800;">👑 SUPER ADMIN</span>'
+            : '<span style="background:#e0e7ff; color:#3730a3; padding:3px 8px; border-radius:9999px; font-size:11px; font-weight:700;">ADMIN</span>';
+
+          const safePwd = String(a.password || '').replace(/"/g, '&quot;');
+          const safeUser = String(a.username || '').replace(/'/g, "\\'");
+
+          tbody.innerHTML += `
+            <tr>
+              <td style="color: var(--slate-400); font-weight: 600;">${idx + 1}</td>
+              <td style="text-align: left;">
+                <div style="font-weight: 700; color: var(--slate-900);">${a.displayName}</div>
+                <div style="font-size: 11.5px; color: var(--slate-500); font-weight: 600;">${a.designation || (isSuper ? 'Super Admin' : 'Admin')}${a.phone ? ' • 📞 ' + a.phone : ''}</div>
+              </td>
+              <td style="text-align: left;">
+                <span style="background:#eff6ff; color:#2563eb; padding:3px 8px; border-radius:6px; font-size: 12px; font-weight: 700;">${a.username}</span>
+              </td>
+              <td style="text-align: left; font-family: monospace; font-size: 13px; white-space: nowrap;">
+                <span id="adm-pwd-val-${idx}" data-pwd="${safePwd}">••••••••</span>
+                <button type="button" class="btn-secondary" style="padding: 2px 7px; font-size: 11px; margin-left: 5px; box-shadow: none;" onclick="toggleAdminTablePassword(${idx})" title="Show/Hide Password">👁️</button>
+              </td>
+              <td>${privBadge}</td>
+              <td><span class="${statusBadge}">${statusText}</span></td>
+              <td>
+                <div style="display: flex; gap: 5px; justify-content: center; flex-wrap: wrap;">
+                  <button class="btn-primary" style="padding: 4px 9px; font-size: 12px; margin: 0; box-shadow: none;" onclick="editAdminAccount('${safeUser}')" title="Edit Account">✏️ Edit</button>
+                  ${!isSuper ? `
+                    <button class="${a.isActive ? 'btn-secondary' : 'btn-success'}" style="padding: 4px 8px; font-size: 11.5px; margin: 0; box-shadow: none;" onclick="toggleAdminStatus('${safeUser}', ${!a.isActive})" title="${a.isActive ? 'Deactivate' : 'Activate'}">
+                      ${a.isActive ? '🔒 Lock' : '🔓 Unlock'}
+                    </button>
+                    <button class="btn-danger" style="padding: 4px 8px; font-size: 11.5px; margin: 0; box-shadow: none;" onclick="deleteAdminAccount('${safeUser}')" title="Delete Admin">🗑️</button>
+                  ` : '<span style="font-size: 11px; color: var(--slate-400); padding: 4px 6px;">Protected</span>'}
+                </div>
+              </td>
+            </tr>
+          `;
         });
+      }).catch(err => {
+        console.error('Failed to load admin accounts:', err);
+      });
+    }
+
+    function toggleAdminFormPasswordVisibility() {
+      const inp = document.getElementById('adm-password');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
+
+    function toggleAdminTablePassword(idx) {
+      const span = document.getElementById(`adm-pwd-val-${idx}`);
+      if (!span) return;
+      if (span.textContent === '••••••••') {
+        span.textContent = span.dataset.pwd || '';
+        span.style.color = '#2563eb';
+        span.style.fontWeight = '700';
+      } else {
+        span.textContent = '••••••••';
+        span.style.color = '';
+        span.style.fontWeight = '';
       }
     }
 
-    function addStudent() {
-      const nameInput = document.getElementById('new-student-name');
-      const name = nameInput.value.trim().toUpperCase();
-      const cls = document.getElementById('student-class').value;
-      const sec = document.getElementById('student-section').value;
-
-      if (!name) return alert("Enter a valid name.");
-
-      currentStudents.push(name);
-      db.ref(`settings/students/${cls}/${sec}`).set(currentStudents).then(() => {
-        nameInput.value = '';
-        renderStudents();
-        showNotification("Student Added!");
-      });
-    }
-
-    function removeStudent(index) {
-      if(!confirm("Are you sure you want to remove this student?")) return;
-      const cls = document.getElementById('student-class').value;
-      const sec = document.getElementById('student-section').value;
-
-      currentStudents.splice(index, 1);
-      db.ref(`settings/students/${cls}/${sec}`).set(currentStudents).then(() => {
-        renderStudents();
-        showNotification("Student Removed!");
-      });
-    }
-
-    function promoteStudents() {
-      const currentYear = prompt("Enter the CURRENT Academic Year of the 12th grade students before promoting (e.g. 2024-2025). They will be saved as Alumni under this year:");
-      if (!currentYear || currentYear.trim() === "") return alert("Promotion cancelled. Academic year is required to save alumni.");
-      
-      const nextYear = prompt("Enter the NEW Academic Year to set (e.g. 2025-2026):");
-      if (!nextYear || nextYear.trim() === "") return alert("Promotion cancelled. New Academic year is required.");
-
-      if(!confirm(\`WARNING: This will promote all students from 6->7, 7->8, etc., and move 12th graders to Alumni for \${currentYear}. Proceed?\`)) return;
-
-      db.ref(\`settings/students\`).once('value', snapshot => {
-        let data = snapshot.val();
-        if(!data) {
-           data = JSON.parse(JSON.stringify(students)); // Fallback
-        }
-
-        // Save 12th to Alumni
-        if (data[12]) {
-           db.ref(\`settings/alumni/\${currentYear.trim()}\`).set(data[12]);
-        }
-
-        const newData = {};
-        for(let c = 6; c <= 11; c++) {
-           if(data[c]) {
-             newData[c + 1] = data[c];
-           }
-        }
-        newData[6] = {}; // Empty class 6
-        
-        db.ref(\`settings/students\`).set(newData).then(() => {
-           db.ref(\`settings/academicYear\`).set(nextYear.trim());
-           showNotification(\`Students Promoted! Academic Year changed to \${nextYear}.\`);
-           loadStudents();
-           loadAcademicYear();
-        });
-      });
-    }
-
-
-    // --- TEACHERS MANAGEMENT ---
-    function loadTeachers() {
-      const cls = document.getElementById('teacher-class').value;
-      const sec = document.getElementById('teacher-section').value;
-      const container = document.getElementById('teachers-list');
-      const addForm = document.getElementById('add-teacher-form');
-
-      if (!cls || !sec) {
-        container.innerHTML = '<p style="color:#94a3b8; font-style:italic;">Select a class and section to view teachers.</p>';
-        addForm.style.display = 'none';
+    function handleSaveAdminAccount() {
+      if (!DJHSS.isSuperAdmin()) {
+        alert('Only the Super Admin can create or edit administrator accounts.');
         return;
       }
+      const username = document.getElementById('adm-username').value.trim().toLowerCase();
+      const password = document.getElementById('adm-password').value.trim();
+      const displayName = document.getElementById('adm-name').value.trim().toUpperCase();
+      const designation = document.getElementById('adm-designation').value.trim() || 'Admin';
+      const phone = document.getElementById('adm-phone').value.trim();
+      const isActive = document.getElementById('adm-status').value === 'active';
 
-      db.ref(`settings/teacherNames/${cls}/${sec}`).once('value', snapshot => {
-        let data = snapshot.val();
-        
-        // Fallback to JS file if DB is empty
-        if (!data && teacherNames[cls] && teacherNames[cls][sec]) {
-           data = teacherNames[cls][sec];
-           db.ref(`settings/teacherNames/${cls}/${sec}`).set(data);
+      if (!username) return alert('Admin username is required (e.g. principal, correspondent).');
+      if (!password) return alert('Password is required.');
+      if (!displayName) return alert('Full Name is required.');
+
+      DJHSS.saveAdminUser({
+        username, password, displayName, designation, phone, isActive
+      }).then(() => {
+        showToast(`Admin Account "${username}" Saved!`);
+        resetAdminForm();
+        loadAdminUsers();
+      }).catch(err => {
+        alert('Failed to save admin account: ' + err.message);
+      });
+    }
+
+    function editAdminAccount(username) {
+      const a = cachedAdminUsers.find(x => x.username === username);
+      if (!a) return;
+      const isSuper = a.role === 'super_admin' || a.username === 'admin';
+      document.getElementById('adm-edit-mode').value = a.username;
+      const uInp = document.getElementById('adm-username');
+      uInp.value = a.username;
+      uInp.readOnly = true;
+      document.getElementById('adm-password').value = a.password || '';
+      document.getElementById('adm-name').value = a.displayName || '';
+      const dInp = document.getElementById('adm-designation');
+      dInp.value = a.designation || (isSuper ? 'Super Admin' : 'Admin');
+      dInp.readOnly = isSuper;
+      document.getElementById('adm-phone').value = a.phone || '';
+      const sInp = document.getElementById('adm-status');
+      sInp.value = a.isActive ? 'active' : 'inactive';
+      sInp.disabled = isSuper;
+      document.getElementById('adm-form-title').textContent = isSuper ? '👑 Edit Super Admin Account' : `✏️ Edit Admin Account (@${a.username})`;
+      document.getElementById('adm-save-btn').innerHTML = '<span>💾 Update Admin Account</span>';
+      document.getElementById('adm-password').focus();
+    }
+
+    function resetAdminForm() {
+      document.getElementById('adm-edit-mode').value = '';
+      const uInp = document.getElementById('adm-username');
+      uInp.value = '';
+      uInp.readOnly = false;
+      document.getElementById('adm-password').value = '';
+      document.getElementById('adm-password').type = 'password';
+      document.getElementById('adm-name').value = '';
+      const dInp = document.getElementById('adm-designation');
+      dInp.value = '';
+      dInp.readOnly = false;
+      document.getElementById('adm-phone').value = '';
+      const sInp = document.getElementById('adm-status');
+      sInp.value = 'active';
+      sInp.disabled = false;
+      document.getElementById('adm-form-title').textContent = '👑 Create Administrator Account';
+      document.getElementById('adm-save-btn').innerHTML = '<span>➕ Create Admin Account</span>';
+    }
+
+    function toggleAdminStatus(username, newStatus) {
+      const actionText = newStatus ? 'activate' : 'deactivate (lock)';
+      if (!confirm(`Are you sure you want to ${actionText} admin account "@${username}"?`)) return;
+      DJHSS.toggleAdminUserStatus(username, newStatus).then(() => {
+        showToast(`Admin "@${username}" ${newStatus ? 'activated' : 'locked'}!`);
+        loadAdminUsers();
+      }).catch(err => alert(err.message));
+    }
+
+    function deleteAdminAccount(username) {
+      if (!confirm(`Permanently delete administrator account "@${username}"? They will lose admin access immediately.`)) return;
+      DJHSS.deleteAdminUser(username).then(() => {
+        showToast(`Admin "@${username}" deleted!`);
+        loadAdminUsers();
+      }).catch(err => alert(err.message));
+    }
+
+    // =========================================================================
+    // 8. AUDIT LOGS
+    // =========================================================================
+    function loadAuditLogs() {
+      DJHSS.getAuditLogs(30).then(logs => {
+        const tbody = document.getElementById('audit-tbody');
+        tbody.innerHTML = '';
+        if (!logs || logs.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" style="color: var(--slate-400);">No audit records logged yet.</td></tr>';
+          return;
         }
 
-        currentTeachers = data || {};
-        renderTeachers();
-        addForm.style.display = 'flex';
-      });
-    }
-
-    function renderTeachers() {
-      const container = document.getElementById('teachers-list');
-      container.innerHTML = '';
-      const subjects = Object.keys(currentTeachers);
-      
-      if(subjects.length === 0) {
-        container.innerHTML = '<p style="color:#94a3b8;">No teachers assigned in this section.</p>';
-        return;
-      }
-
-      subjects.forEach(subject => {
-        container.innerHTML += `
-          <div class="list-item" style="flex-direction: column; align-items: flex-start; gap: 10px;">
-            <div style="width: 100%; display: flex; justify-content: space-between;">
-              <span style="color: #2563eb; font-weight: 700;">${subject}</span>
-              <button class="btn-danger" onclick="removeTeacher('${subject}')">Remove</button>
-            </div>
-            <span style="font-size: 14px;">👩‍🏫 ${currentTeachers[subject]}</span>
-          </div>
-        `;
-      });
-    }
-
-    function addTeacher() {
-      const subInput = document.getElementById('new-teacher-subject');
-      const nameInput = document.getElementById('new-teacher-name');
-      const subject = subInput.value.trim().toUpperCase();
-      const name = nameInput.value.trim().toUpperCase();
-      const cls = document.getElementById('teacher-class').value;
-      const sec = document.getElementById('teacher-section').value;
-
-      if (!subject || !name) return alert("Enter both Subject and Name.");
-
-      currentTeachers[subject] = name;
-      db.ref(`settings/teacherNames/${cls}/${sec}`).set(currentTeachers).then(() => {
-        subInput.value = '';
-        nameInput.value = '';
-        renderTeachers();
-        showNotification("Teacher Assigned!");
-      });
-    }
-
-    function removeTeacher(subject) {
-      if(!confirm(`Remove teacher for ${subject}?`)) return;
-      const cls = document.getElementById('teacher-class').value;
-      const sec = document.getElementById('teacher-section').value;
-
-      delete currentTeachers[subject];
-      db.ref(`settings/teacherNames/${cls}/${sec}`).set(currentTeachers).then(() => {
-        renderTeachers();
-        showNotification("Teacher Removed!");
+        logs.forEach(l => {
+          const dt = l.timestamp ? new Date(l.timestamp).toLocaleString() : '-';
+          tbody.innerHTML += `
+            <tr>
+              <td style="font-size: 12.5px; color: var(--slate-500); text-align: left;">${dt}</td>
+              <td style="text-align: left; font-weight: 600;">${l.actorName || l.actorUid} <span style="font-size: 11px; color: var(--primary-600);">(${l.actorRole})</span></td>
+              <td><span class="stat-pill-sm">${l.action}</span></td>
+              <td>${l.targetType || '-'}: ${l.targetId || '-'}</td>
+              <td style="text-align: left; font-size: 12px; color: var(--slate-600); max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                ${JSON.stringify(l.details || {})}
+              </td>
+            </tr>
+          `;
+        });
       });
     }
 
     function toggleMenu() {
       const menu = document.querySelector('.menu-links');
-      menu.classList.toggle('show');
+      if (menu) menu.classList.toggle('show');
     }
 
-    function loadAcademicYear() {
-      db.ref('settings/academicYear').once('value', snapshot => {
-         const year = snapshot.val();
-         const display = document.getElementById('academic-year-display');
-         if (display) {
-             display.textContent = year ? `(Academic Year: ${year})` : '';
-         }
+    function filterStudentsTable() {
+      const query = document.getElementById('stu-search').value.toUpperCase();
+      const rows = document.querySelectorAll('#students-table tbody tr');
+      rows.forEach(r => {
+        const text = r.innerText || r.textContent;
+        r.style.display = text.toUpperCase().includes(query) ? '' : 'none';
       });
     }
 
-    function loadAlumniYears() {
-      db.ref('settings/alumni').once('value', snapshot => {
-        const data = snapshot.val();
-        const select = document.getElementById('alumni-year');
-        if(data) {
-          Object.keys(data).forEach(year => {
-            const option = document.createElement('option');
-            option.value = year;
-            option.textContent = year;
-            select.appendChild(option);
-          });
-        }
+    function filterTeachersTable() {
+      const query = document.getElementById('teacherSearch').value.toUpperCase();
+      const rows = document.querySelectorAll('#teachers-table tbody tr');
+      rows.forEach(r => {
+        const text = r.innerText || r.textContent;
+        r.style.display = text.toUpperCase().includes(query) ? '' : 'none';
       });
     }
-
-    function loadAlumni() {
-      const year = document.getElementById('alumni-year').value;
-      const container = document.getElementById('alumni-list');
-      
-      if (!year) {
-        container.innerHTML = '<p style="color:#94a3b8; font-style:italic;">Select a passing year to view alumni.</p>';
-        return;
-      }
-
-      db.ref(`settings/alumni/${year}`).once('value', snapshot => {
-        const sections = snapshot.val();
-        container.innerHTML = '';
-        if(!sections) {
-          container.innerHTML = '<p style="color:#94a3b8;">No alumni found for this year.</p>';
-          return;
-        }
-
-        let html = '';
-        for (const [sec, studentsList] of Object.entries(sections)) {
-           html += `<h3 style="margin-top: 20px; border-bottom: 1px solid #e2e8f0; padding-bottom: 5px; color:#1e293b;">Section ${sec}</h3>`;
-           html += `<div class="list-container">`;
-           studentsList.forEach(student => {
-              html += `<div class="list-item"><span>${student}</span> <span style="font-size:12px; color:#64748b; background:#e2e8f0; padding:2px 8px; border-radius:10px;">Alumni ${year}</span></div>`;
-           });
-           html += `</div>`;
-        }
-        container.innerHTML = html;
-      });
-    }
-
-    // Call it on load
-    loadAcademicYear();
-    loadAlumniYears();
   </script>
 </body>
 </html>

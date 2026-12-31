@@ -1,0 +1,8 @@
+# Local backups & archives (do not commit to Git)
+*.zip
+2024-25 mark backup/
+2025-26.json
+2024-25.json
+*.xlsx
+.DS_Store
+Thumbs.db

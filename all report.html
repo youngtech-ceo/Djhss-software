@@ -3,321 +3,385 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>All Reports</title>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <title>Reports & Analytics Portal | DJHSS</title>
+  <link rel="icon" href="favicon.ico" type="image/x-icon">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="index.css?v=20261231m">
+
+  <!-- Firebase & Core Service -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script src="teachersname.js"></script>
+  <script src="studentsname.js"></script>
+  <script src="core-db.js?v=20261231m"></script>
+
   <style>
-    * {
-      box-sizing: border-box;
-      font-family: 'Inter', sans-serif;
-    }
-
-    body {
-      margin: 0;
-      background: #f4f7fb;
-      color: #334155;
-      display: flex;
-      flex-direction: column;
-      min-height: 100vh;
-    }
-
-    /* Menu Bar */
-    .menu-bar {
-      background: #ffffff;
-      padding: 15px 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-
-    .menu-bar .menu-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 15px;
-      align-items: center;
-    }
-
-    .menu-bar a {
-      color: #475569;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 15px;
-      padding: 10px 20px;
-      border-radius: 10px;
-      transition: all 0.3s ease;
-      background: transparent;
-    }
-
-    .menu-bar a:hover {
-      background-color: #f1f5f9;
-      color: #2563eb;
-      transform: translateY(-2px);
-    }
-    
-    .menu-bar a.signout {
-      background: #ef4444;
-      color: white;
-      box-shadow: 0 4px 10px rgba(239, 68, 68, 0.2);
-      border: none !important;
-    }
-
-    .menu-bar a.signout:hover {
-      background: #dc2626;
-      color: white;
-      box-shadow: 0 6px 15px rgba(239, 68, 68, 0.3);
-    }
-
-    .container {
-      padding: 40px 20px;
-      max-width: 1100px;
-      margin: auto;
-      flex-grow: 1;
-      width: 100%;
-    }
-
-    h2 {
-      margin-top: 20px;
-      margin-bottom: 30px;
-      font-size: 26px;
-      color: #1e293b;
-      font-weight: 700;
-      letter-spacing: -0.5px;
-      padding-bottom: 10px;
-      position: relative;
-    }
-    
-    h2::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 60px;
-      height: 4px;
-      background: linear-gradient(90deg, #2563eb, #3b82f6);
-      border-radius: 2px;
-    }
-
-    .card-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 25px;
-    }
-
-    .card {
-      background: white;
-      border-radius: 16px;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-      padding: 30px 20px;
-      transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-      text-align: center;
-      border: 1px solid rgba(0,0,0,0.02);
-    }
-
-    .card:hover {
-      transform: translateY(-8px);
-      box-shadow: 0 20px 40px rgba(37, 99, 235, 0.1);
-      border-color: rgba(37, 99, 235, 0.1);
-    }
-
-    .card a {
-      text-decoration: none;
-      color: #1e293b;
-      font-weight: 600;
-      font-size: 18px;
-      display: block;
-      transition: color 0.3s ease;
-    }
-    
-    .card:hover a {
-      color: #2563eb;
-    }
-
-    /* ==== FOOTER ==== */
-    footer {
-      background: #0f172a;
-      color: #94a3b8;
-      text-align: center;
-      padding: 20px;
-      font-size: 14px;
-      margin-top: auto;
-    }
-
-    /* ==== LOGIN SCREEN ==== */
+    /* Scoped Auth Screen */
     .login-container {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       min-height: 100vh;
-      background: linear-gradient(135deg, #0b1a2d, #1a365d, #2563eb);
-      background-size: 200% 200%;
-      animation: gradientBG 15s ease infinite;
-    }
-    
-    @keyframes gradientBG {
-      0% { background-position: 0% 50%; }
-      50% { background-position: 100% 50%; }
-      100% { background-position: 0% 50%; }
+      background: radial-gradient(circle at 10% 20%, rgba(37, 99, 235, 0.25) 0%, transparent 40%),
+                  radial-gradient(circle at 90% 80%, rgba(99, 102, 241, 0.2) 0%, transparent 40%),
+                  linear-gradient(135deg, #060d17 0%, #0b1a2d 50%, #0f1e36 100%);
+      padding: 20px;
     }
 
     .login-box {
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      padding: 40px;
-      border-radius: 20px;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
-      width: 90%;
-      max-width: 380px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      padding: 44px 38px;
+      border-radius: 24px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.25) inset;
+      width: 100%;
+      max-width: 420px;
       text-align: center;
-      animation: slideIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    
-    @keyframes slideIn {
-      0% { transform: translateY(60px) scale(0.95); opacity: 0; }
-      100% { transform: translateY(0) scale(1); opacity: 1; }
+      animation: cardSlideUp 0.7s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .login-box h2 {
-      margin-bottom: 25px;
-      margin-top: 0;
-      color: #1e293b;
+      font-size: 22px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -0.4px;
+      margin-bottom: 6px;
     }
-    
-    .login-box h2::after {
-      left: 50%;
-      transform: translateX(-50%);
+
+    .login-box p.subtext {
+      font-size: 13.5px;
+      color: #64748b;
+      margin-bottom: 24px;
     }
 
     .login-box input {
       width: 100%;
-      padding: 14px 16px;
-      margin: 10px 0;
-      border: 1px solid #e2e8f0;
+      padding: 13px 16px;
+      margin-bottom: 16px;
+      border: 1.5px solid #cbd5e1;
       border-radius: 12px;
       background-color: #f8fafc;
-      font-size: 15px;
-      transition: all 0.3s ease;
-      color: #334155;
+      font-size: 14.5px;
+      color: #0f172a;
+      transition: all 0.25s ease;
+      box-sizing: border-box;
     }
-    
+
     .login-box input:focus {
-      border-color: #3b82f6;
+      border-color: #2563eb;
       background-color: #ffffff;
-      box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
       outline: none;
     }
 
     .login-box button {
-      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
       color: white;
       padding: 14px;
       width: 100%;
       border: none;
       border-radius: 12px;
-      font-weight: 600;
-      font-size: 16px;
+      font-weight: 700;
+      font-size: 15px;
       cursor: pointer;
-      margin-top: 15px;
-      transition: all 0.3s ease;
-      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+      margin-top: 10px;
+      transition: all 0.25s ease;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.35);
     }
-    
+
     .login-box button:hover {
-      background: linear-gradient(135deg, #1d4ed8, #1e40af);
+      background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
       transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4);
+      box-shadow: 0 8px 25px rgba(37, 99, 235, 0.45);
     }
 
     .hidden {
       display: none !important;
     }
 
-    @media (max-width: 768px) {
-      .menu-bar {
-        flex-direction: column;
-        align-items: center;
-        gap: 10px;
-      }
-      .menu-bar .menu-links {
-        justify-content: center;
-      }
+    /* Reports Hub Modern Card Style */
+    .report-hub-card {
+      background: white;
+      border-radius: 18px;
+      border: 1.5px solid #e2e8f0;
+      padding: 26px 24px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      text-decoration: none;
+      color: inherit;
+      position: relative;
+    }
+
+    .report-hub-card:hover {
+      transform: translateY(-5px);
+      border-color: #3b82f6;
+      box-shadow: 0 16px 36px rgba(37, 99, 235, 0.12);
+    }
+
+    .report-hub-card .card-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      margin-bottom: 18px;
+    }
+
+    .report-hub-card h3 {
+      font-size: 18px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 8px;
+    }
+
+    .report-hub-card p {
+      font-size: 13.5px;
+      color: #64748b;
+      line-height: 1.5;
+      margin-bottom: 18px;
+      flex-grow: 1;
+    }
+
+    .report-hub-card .card-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #2563eb;
+      margin-top: auto;
+    }
+
+    .report-hub-card:hover .card-cta {
+      gap: 10px;
+    }
+
+    .badge-tag {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
   </style>
 </head>
 <body>
 
-<!-- Login Screen -->
+<!-- Login Screen (Displayed only when not authenticated) -->
 <div class="login-container" id="login-screen">
   <div class="login-box">
-    <h2>Admin Login</h2>
-    <input type="text" id="username" placeholder="Username" value="" />
-    <input type="password" id="password" placeholder="Password" value=""/>
-    <button onclick="checkLogin()">Login</button>
-    <p id="error-msg" style="color: red; margin-top: 10px;"></p>
+    <div style="font-size: 40px; margin-bottom: 12px;">📊</div>
+    <h2>Reports Authorization</h2>
+    <p class="subtext">Enter administrator or faculty credentials to access school performance reports.</p>
+    
+    <input type="text" id="username" placeholder="Login Username" autocomplete="username" />
+    <input type="password" id="password" placeholder="Password" />
+    <button onclick="checkLogin()">Authenticate & View</button>
+    <p id="error-msg" style="color: #dc2626; font-size: 13.5px; font-weight: 600; margin-top: 14px;"></p>
   </div>
 </div>
+
 <!-- Protected Content -->
 <div id="main-content" class="hidden">
 
-  <div class="menu-bar">
-    <div class="menu-links">
-      <a href="index.html">Home</a>
-      <a href="index.html" class="signout">SIGN OUT</a>
+  <!-- Modern Navbar -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="brand-wrapper">
+        <div class="brand-emblem">🏫</div>
+        <div class="brand-info">
+          <h1>DJHSS - GOBI</h1>
+          <div class="sub-title">Examination Reports & Academic Analytics</div>
+        </div>
+      </a>
+
+      <div class="navbar-badge">
+        <span class="status-dot"></span>
+        <span id="role-badge">Authenticated Access</span>
+      </div>
     </div>
-  </div>
+  </header>
 
-  <div class="container">
+  <nav class="menu-bar">
+    <div class="menu-inner">
+      <div class="menu-links">
+        <a href="index.html">🏠 Dashboard</a>
+        <a href="all report.html" class="active">📊 All Reports</a>
+        <a href="exampage.html">📝 School Mark Entry</a>
+        <a href="admin.html" id="menu-admin-tab" style="display: none;">⚙️ Admin Panel</a>
+        <a href="helpdesk.html">💬 Help Desk</a>
+        <a href="javascript:void(0)" onclick="DJHSS.logout()" class="signout">Sign Out ⎋</a>
+      </div>
+    </div>
+  </nav>
 
-    <!-- School Reports Section -->
-    <div id="school-reports">
-      <h2>📘 School Reports</h2>
-      <div class="card-grid">
-        <div class="card" id="school-view-report"><a href="viewreport.html">📄 View Report</a></div>
-        <div class="card" id="school-compare"><a href="compare.html">📊 Compare Marks</a></div>
-        <div class="card" id="school-teacher"><a href="teacher report.html">👩‍🏫 Teacher Report</a></div>
-        <div class="card" id="school-section"><a href="sectionreport.html">🏫 Class-wise Report</a></div>
-        <div class="card" id="school-top3"><a href="top3.html">Top List</a></div>
-        <div class="card" id="school-adjust"><a href="adjust.html">Mark Range Finder</a></div>
+  <main class="app-container">
+
+    <!-- Page Header Hero -->
+    <div class="page-hero" style="border-radius: 20px; margin-bottom: 32px;">
+      <div class="page-hero-inner">
+        <div class="page-title-group">
+          <h2>📊 Examination Reports & Academic Intelligence Hub</h2>
+          <p>Multi-session performance analytics, rank boards, faculty audits, and comparative matrices.</p>
+        </div>
       </div>
     </div>
 
+    <!-- Reports Section -->
+    <div style="margin-bottom: 40px;">
+      <div class="section-title">
+        <span>🏫</span>
+        <span>Institutional Marksheet & Performance Suites</span>
+      </div>
 
-<br><br><br>
-  <footer>&copy; 2025 YOUNG TECHNOLOGY | All rights reserved</footer>
+      <div class="dashboard-grid">
 
-<!-- Login Script -->
+        <!-- 1. School View Report -->
+        <div class="card" id="school-view">
+          <a href="viewreport.html" class="report-hub-card">
+            <span class="badge-tag" style="background:#eff6ff; color:#2563eb;">Performance</span>
+            <div class="card-icon" style="background:#eff6ff; color:#2563eb;">📄</div>
+            <h3>Class Performance Report</h3>
+            <p>Comprehensive class-level mark sheets, subject pass percentages, ranks, letter grades, and failure breakdown.</p>
+            <span class="card-cta">Open Class Report →</span>
+          </a>
+        </div>
+
+        <!-- 2. Compare Marks -->
+        <div class="card" id="school-compare">
+          <a href="compare.html" class="report-hub-card">
+            <span class="badge-tag" style="background:#f0fdf4; color:#16a34a;">Comparative</span>
+            <div class="card-icon" style="background:#f0fdf4; color:#16a34a;">📈</div>
+            <h3>Exam-to-Exam Comparison</h3>
+            <p>Cross-examination progression analyzer showing score improvement, growth deltas, and subject trend shifts.</p>
+            <span class="card-cta">Compare Examinations →</span>
+          </a>
+        </div>
+
+        <!-- 3. Teacher Audit Report -->
+        <div class="card" id="school-teacher">
+          <a href="teacher report.html" class="report-hub-card">
+            <span class="badge-tag" style="background:#fefce8; color:#ca8a04;">Faculty Audit</span>
+            <div class="card-icon" style="background:#fefce8; color:#ca8a04;">👨‍🏫</div>
+            <h3>Teacher-Wise Performance</h3>
+            <p>Faculty accountability report detailing pass percentages, student averages, and class coverage by instructor.</p>
+            <span class="card-cta">Audit Faculty Pass Rates →</span>
+          </a>
+        </div>
+
+        <!-- 4. Section Evaluation -->
+        <div class="card" id="school-section">
+          <a href="sectionreport.html" class="report-hub-card">
+            <span class="badge-tag" style="background:#f5f3ff; color:#7c3aed;">Standard Matrix</span>
+            <div class="card-icon" style="background:#f5f3ff; color:#7c3aed;">📊</div>
+            <h3>Section Evaluation Matrix</h3>
+            <p>Comparative cross-section analysis across Sections A through F with percentage bracket distributions.</p>
+            <span class="card-cta">Evaluate Sections →</span>
+          </a>
+        </div>
+
+        <!-- 5. Top List -->
+        <div class="card" id="school-top3">
+          <a href="top3.html" class="report-hub-card">
+            <span class="badge-tag" style="background:#fdf2f8; color:#db2777;">Leaderboard</span>
+            <div class="card-icon" style="background:#fdf2f8; color:#db2777;">🏆</div>
+            <h3>Top Performers & Rankers</h3>
+            <p>Generate honor rolls with top scoring students by subject and aggregate grand total, with custom count configuration.</p>
+            <span class="card-cta">View Rankers List →</span>
+          </a>
+        </div>
+
+        <!-- 6. Mark Range Finder -->
+        <div class="card" id="school-adjust">
+          <a href="adjust.html" class="report-hub-card">
+            <span class="badge-tag" style="background:#ecfdf5; color:#059669;">Statistics</span>
+            <div class="card-icon" style="background:#ecfdf5; color:#059669;">🎯</div>
+            <h3>Mark Range Finder</h3>
+            <p>Statistical frequency bracket analyzer to categorize student mark distribution across customizable score thresholds.</p>
+            <span class="card-cta">Analyze Mark Ranges →</span>
+          </a>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <footer>&copy; 2025–2026 YOUNG TECHNOLOGY | Diamond Jubilee Higher Secondary School Portal</footer>
+</div>
+
 <script>
+  document.addEventListener("DOMContentLoaded", () => {
+    DJHSS.init().then(() => {
+      const user = DJHSS.getCurrentUser();
+      if (user && sessionStorage.getItem('loggedIn') === 'true') {
+        showMainContent(user);
+      } else {
+        document.getElementById("login-screen").classList.remove("hidden");
+        document.getElementById("main-content").classList.add("hidden");
+      }
+    });
+  });
+
+  function showMainContent(user) {
+    const roleBadge = document.getElementById("role-badge");
+    const adminTab = document.getElementById("menu-admin-tab");
+    const isAdmin = DJHSS.isAdmin();
+
+    if (!isAdmin) {
+      alert("All Reports Hub is restricted to Administrators. Redirecting to your Class & Subject Reports.");
+      window.location.href = "viewreport.html";
+      return;
+    }
+
+    document.getElementById("login-screen").classList.add("hidden");
+    document.getElementById("main-content").classList.remove("hidden");
+
+    if (roleBadge) roleBadge.textContent = `${user.displayName} (Admin)`;
+    if (adminTab) adminTab.style.display = 'inline-flex';
+  }
+
   function checkLogin() {
     const username = document.getElementById("username").value.trim();
     const password = document.getElementById("password").value.trim();
     const errorMsg = document.getElementById("error-msg");
 
-    if (username === "admin" && password === "admin@djhss") {
-      document.getElementById("login-screen").classList.add("hidden");
-      document.getElementById("main-content").classList.remove("hidden");
-    } else if (username === "teacher" && password === "teacher") {
-      document.getElementById("login-screen").classList.add("hidden");
-      document.getElementById("main-content").classList.remove("hidden");
-
-      // Hide everything except School View Report
-      document.getElementById("school-compare").style.display = "none";
-      document.getElementById("school-teacher").style.display = "none";
-      document.getElementById("school-section").style.display = "none";
-      document.getElementById("school-top3").style.display = "none";
-      document.getElementById("school-adjust").style.display = "none";
-      document.getElementById("govt-reports").style.display = "none";
-    } else {
-      errorMsg.textContent = "Invalid username or password.";
+    if (!username || !password) {
+      errorMsg.textContent = "Please enter both username and password.";
+      return;
     }
-  }
-</script>
 
+    DJHSS.login(username, password)
+      .then(user => {
+        showMainContent(user);
+      })
+      .catch(err => {
+        errorMsg.textContent = err.message || "Invalid credentials. Please try again.";
+      });
+  }
+
+  // Keyboard Enter key support
+  document.addEventListener("keydown", function(e) {
+    if (e.key === "Enter" && !document.getElementById("login-screen").classList.contains("hidden")) {
+      checkLogin();
+    }
+  });
+</script>
 
 </body>
 </html>
-
