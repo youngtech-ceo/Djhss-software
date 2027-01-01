@@ -423,6 +423,80 @@
       });
     },
 
+    /**
+     * Self-service Password Reset verified by Username + Mobile Number + Year of Birth (no email required)
+     */
+    resetPasswordWithVerification: function (username, phone, birthYear, newPassword, confirmPassword) {
+      const self = this;
+      const cleanUser = String(username || '').trim().toLowerCase();
+      const targetPhone = self._normalizePhone(phone);
+      const targetYob = String(birthYear || '').trim();
+      const pwd = String(newPassword || '').trim();
+      const confirmPwd = String(confirmPassword || '').trim();
+
+      return new Promise((resolve, reject) => {
+        const lockMsg = self._checkLoginRateLimit();
+        if (lockMsg) {
+          reject(new Error(lockMsg));
+          return;
+        }
+        if (!cleanUser) {
+          reject(new Error('Please enter your Username.'));
+          return;
+        }
+        if (!targetPhone || targetPhone.length < 10) {
+          reject(new Error('Please enter your registered 10-digit Mobile Number.'));
+          return;
+        }
+        if (!/^\d{4}$/.test(targetYob)) {
+          reject(new Error('Please enter a valid 4-digit Year of Birth (e.g. 1990).'));
+          return;
+        }
+        if (!pwd || pwd.length < 4) {
+          reject(new Error('New password must be at least 4 characters long.'));
+          return;
+        }
+        if (pwd !== confirmPwd) {
+          reject(new Error('New password and Confirm password do not match.'));
+          return;
+        }
+
+        self.db.ref('users/' + cleanUser).once('value').then(async snap => {
+          if (!snap.exists()) {
+            self._recordLoginFailure();
+            reject(new Error('Verification failed. Please check your Username, Mobile Number, and Year of Birth.'));
+            return;
+          }
+          const u = snap.val() || {};
+          if (u.isActive === false) {
+            reject(new Error('This account has been deactivated. Contact the administrator.'));
+            return;
+          }
+          const storedPhone = self._normalizePhone(u.phone);
+          const storedYob = String(u.birthYear || '').trim();
+
+          if (!storedPhone || !storedYob) {
+            reject(new Error('Mobile Number or Year of Birth has not been set for this account yet. Please contact the Administrator.'));
+            return;
+          }
+          if (storedPhone !== targetPhone || storedYob !== targetYob) {
+            self._recordLoginFailure();
+            reject(new Error('Verification failed. Mobile Number or Year of Birth does not match our records.'));
+            return;
+          }
+
+          const hashed = await self.hashPassword(pwd);
+          await self.db.ref('users/' + cleanUser).update({
+            password: hashed,
+            updatedAt: new Date().toISOString()
+          });
+          self._clearLoginFailures();
+          self.logAudit('PASSWORD_RESET_SELF', 'users', cleanUser, { method: 'phone_yob_verified' });
+          resolve({ success: true, username: cleanUser });
+        }).catch(reject);
+      });
+    },
+
     getCurrentUser: function () {
       if (!this.currentUser) {
         const cached = sessionStorage.getItem('djhss_user');
@@ -690,6 +764,7 @@
                   displayName: u.displayName || uKey.toUpperCase(),
                   email: u.email || '',
                   phone: u.phone || '',
+                  birthYear: u.birthYear || '',
                   role: 'teacher',
                   linkedTeacherId: u.linkedTeacherId || ('TCH_' + uKey.toUpperCase()),
                   isActive: u.isActive !== false,
@@ -734,7 +809,13 @@
         const linkedId = teacherData.linkedTeacherId || ('TCH_' + cleanUsername.toUpperCase());
         const email = teacherData.email ? teacherData.email.trim().toLowerCase() : '';
         const phone = teacherData.phone ? teacherData.phone.trim() : '';
+        const birthYear = teacherData.birthYear ? String(teacherData.birthYear).trim() : '';
         const isActive = teacherData.isActive !== false;
+
+        if (birthYear && !/^\d{4}$/.test(birthYear)) {
+          reject(new Error('Year of Birth must be a 4-digit year (e.g. 1988).'));
+          return;
+        }
 
         self.db.ref(`users/${cleanUsername}`).once('value').then(async existingSnap => {
           const existing = existingSnap.val();
@@ -757,6 +838,7 @@
             displayName: displayName,
             email: email,
             phone: phone,
+            birthYear: birthYear || (existing && existing.birthYear ? existing.birthYear : ''),
             role: 'teacher',
             linkedTeacherId: linkedId,
             isActive: isActive,
@@ -769,6 +851,7 @@
             username: cleanUsername,
             email: email,
             phone: phone,
+            birthYear: userObj.birthYear,
             isActive: isActive,
             updatedAt: new Date().toISOString()
           };
@@ -858,6 +941,7 @@
                   designation: u.designation || (role === 'super_admin' ? 'Super Admin' : 'Admin'),
                   email: u.email || '',
                   phone: u.phone || '',
+                  birthYear: u.birthYear || '',
                   role: role,
                   isActive: u.isActive !== false,
                   createdBy: u.createdBy || '',
@@ -920,6 +1004,11 @@
             reject(new Error('Password is required for a new admin account.'));
             return;
           }
+          const birthYear = adminData.birthYear ? String(adminData.birthYear).trim() : '';
+          if (birthYear && !/^\d{4}$/.test(birthYear)) {
+            reject(new Error('Year of Birth must be a 4-digit year (e.g. 1985).'));
+            return;
+          }
           const now = new Date().toISOString();
           const actor = (self.currentUser && self.currentUser.username) || 'admin';
           const userObj = {
@@ -930,6 +1019,7 @@
             designation: isPrimarySuper ? 'Super Admin' : designation,
             email: adminData.email ? adminData.email.trim().toLowerCase() : (existing && existing.email ? existing.email : ''),
             phone: adminData.phone ? adminData.phone.trim() : '',
+            birthYear: birthYear || (existing && existing.birthYear ? existing.birthYear : ''),
             role: role,
             isActive: isActive,
             createdBy: (existing && existing.createdBy) || actor,
@@ -1943,25 +2033,238 @@
      */
     getAlumniArchive: function (yearKeyFilter) {
       const self = this;
-      return new Promise((resolve) => {
-        self.db.ref('alumni_archive').once('value').then(snapshot => {
-          const data = snapshot.val() || {};
-          let allAlumni = [];
+      return Promise.all([
+        self.db.ref('alumni_archive').once('value'),
+        self.db.ref('enrolments').once('value').catch(() => ({ val: () => ({}) }))
+      ]).then(([snapshot, enrolSnap]) => {
+        const data = snapshot.val() || {};
+        const enrolData = enrolSnap.val() || {};
+        const norm = s => String(s || '').trim().toUpperCase();
 
-          if (yearKeyFilter && data[yearKeyFilter]) {
-            allAlumni = data[yearKeyFilter].map(item => ({ ...item, yearKey: yearKeyFilter }));
-          } else {
-            Object.keys(data).forEach(yKey => {
-              if (Array.isArray(data[yKey])) {
-                data[yKey].forEach(item => {
-                  allAlumni.push({ ...item, yearKey: yKey });
+        // Build lookup map of mobile numbers from enrolments by (yearId|name) and fallback (name)
+        const phoneByYearName = {};
+        const phoneByName = {};
+        Object.keys(enrolData).forEach(yKey => {
+          const yObj = enrolData[yKey] || {};
+          Object.keys(yObj).forEach(c => {
+            const cObj = yObj[c] || {};
+            Object.keys(cObj).forEach(sec => {
+              const list = Array.isArray(cObj[sec]) ? cObj[sec] : Object.values(cObj[sec] || {});
+              list.forEach(st => {
+                if (st && st.name && st.parentPhone) {
+                  const n = norm(st.name);
+                  phoneByYearName[yKey + '|' + n] = st.parentPhone;
+                  if (!phoneByName[n]) phoneByName[n] = st.parentPhone;
+                }
+              });
+            });
+          });
+        });
+
+        let allAlumni = [];
+        const pushItem = (yKey, item, idx) => {
+          const n = norm(item && item.name);
+          const phone = (item && (item.phone || item.parentPhone)) || phoneByYearName[yKey + '|' + n] || phoneByName[n] || '';
+          allAlumni.push({ ...item, yearKey: yKey, archiveIndex: idx, phone: phone });
+        };
+
+        if (yearKeyFilter && Array.isArray(data[yearKeyFilter])) {
+          data[yearKeyFilter].forEach((item, idx) => pushItem(yearKeyFilter, item, idx));
+        } else {
+          Object.keys(data).forEach(yKey => {
+            if (Array.isArray(data[yKey])) {
+              data[yKey].forEach((item, idx) => pushItem(yKey, item, idx));
+            }
+          });
+        }
+        return allAlumni;
+      }).catch(() => []);
+    },
+
+    /**
+     * Save/update Mobile Number on an alumni archive record
+     */
+    updateAlumniPhone: function (yearKey, archiveIndex, phone) {
+      const self = this;
+      const cleanPhone = String(phone || '').replace(/\D/g, '');
+      if (cleanPhone && cleanPhone.length < 10) {
+        return Promise.reject(new Error('Please enter a valid 10-digit mobile number.'));
+      }
+      return self.db.ref(`alumni_archive/${yearKey}/${archiveIndex}`).update({
+        phone: cleanPhone,
+        updatedAt: new Date().toISOString()
+      }).then(() => {
+        self.logAudit('UPDATE_ALUMNI_PHONE', 'alumni_archive', `${yearKey}_${archiveIndex}`, { hasPhone: Boolean(cleanPhone) });
+        return cleanPhone;
+      });
+    },
+
+    /**
+     * Load FULL academic history (all sections studied + all exam marks across all years) for an alumni student
+     */
+    getAlumniFullProfile: function (alumniItem) {
+      const self = this;
+      const norm = s => String(s || '').trim().toUpperCase();
+      const targetName = norm(alumniItem && alumniItem.name);
+      const targetId = alumniItem && alumniItem.studentId ? String(alumniItem.studentId) : '';
+
+      return Promise.all([
+        self.getAcademicYears(),
+        self.db.ref('enrolments').once('value'),
+        self.db.ref('marks_ledger').once('value')
+      ]).then(([years, enrolSnap, marksSnap]) => {
+        const yearLabels = {};
+        (years || []).forEach(y => { yearLabels[y.id] = y.year || y.id; });
+        const allEnrols = enrolSnap.val() || {};
+        const allMarks = marksSnap.val() || {};
+
+        const studiedSections = [];
+        const sectionKeySet = new Set();
+        let phone = (alumniItem && alumniItem.phone) || '';
+
+        Object.keys(allEnrols).sort().forEach(yKey => {
+          const yObj = allEnrols[yKey] || {};
+          Object.keys(yObj).forEach(cls => {
+            const cObj = yObj[cls] || {};
+            Object.keys(cObj).forEach(sec => {
+              const list = Array.isArray(cObj[sec]) ? cObj[sec] : Object.values(cObj[sec] || {});
+              const found = list.find(st => st && ((targetId && st.studentId === targetId) || norm(st.name) === targetName));
+              if (found) {
+                const k = `${yKey}|${cls}|${sec}`;
+                sectionKeySet.add(k);
+                if (!phone && found.parentPhone) phone = found.parentPhone;
+                studiedSections.push({
+                  yearId: yKey,
+                  yearLabel: yearLabels[yKey] || yKey.replace('AY_', '').replace('_', '-'),
+                  classNum: parseInt(cls, 10),
+                  section: sec,
+                  rollNo: found.rollNo || '',
+                  status: found.status || 'active',
+                  phone: found.parentPhone || ''
                 });
               }
             });
-          }
+          });
+        });
 
-          resolve(allAlumni);
-        }).catch(() => resolve([]));
+        // Also include alumni's recorded graduation class-section in case enrolments missed it
+        if (alumniItem && alumniItem.yearKey && alumniItem.lastClass && alumniItem.lastSection) {
+          const gk = `${alumniItem.yearKey}|${alumniItem.lastClass}|${alumniItem.lastSection}`;
+          if (!sectionKeySet.has(gk)) {
+            sectionKeySet.add(gk);
+            studiedSections.push({
+              yearId: alumniItem.yearKey,
+              yearLabel: alumniItem.yearLabel || yearLabels[alumniItem.yearKey] || alumniItem.yearKey,
+              classNum: parseInt(alumniItem.lastClass, 10),
+              section: alumniItem.lastSection,
+              rollNo: '',
+              status: 'graduated',
+              phone: phone
+            });
+          }
+        }
+
+        const examHistory = [];
+        const examOrder = DEFAULT_EXAMS;
+
+        Object.keys(allMarks).sort().forEach(yKey => {
+          const yObj = allMarks[yKey] || {};
+          Object.keys(yObj).forEach(cls => {
+            const cObj = yObj[cls] || {};
+            Object.keys(cObj).forEach(sec => {
+              const secExams = cObj[sec] || {};
+              const subjects = self.getStandardSubjects(parseInt(cls, 10), sec);
+
+              Object.keys(secExams).forEach(examType => {
+                const raw = secExams[examType];
+                const arr = Array.isArray(raw) ? raw : Object.values(raw || {});
+                const matchIdx = arr.findIndex(st => st && norm(st.name) === targetName);
+                if (matchIdx === -1) return;
+
+                // Track section if discovered via marks_ledger
+                const mk = `${yKey}|${cls}|${sec}`;
+                if (!sectionKeySet.has(mk)) {
+                  sectionKeySet.add(mk);
+                  studiedSections.push({
+                    yearId: yKey,
+                    yearLabel: yearLabels[yKey] || yKey.replace('AY_', '').replace('_', '-'),
+                    classNum: parseInt(cls, 10),
+                    section: sec,
+                    rollNo: '',
+                    status: 'recorded',
+                    phone: ''
+                  });
+                }
+
+                // Compute ranks for class-section-exam
+                const scored = arr.map((st, idx) => {
+                  const mArr = (st && Array.isArray(st.marks)) ? st.marks : [];
+                  const aArr = (st && Array.isArray(st.absent)) ? st.absent : [];
+                  let total = 0, presentAny = false, allPass = true;
+                  subjects.forEach((_, i) => {
+                    const rm = mArr[i] !== undefined ? mArr[i] : 0;
+                    const isAb = Boolean(aArr[i]) || rm === 'absent' || rm === '00';
+                    if (isAb) allPass = false;
+                    else {
+                      presentAny = true;
+                      const n = typeof rm === 'number' ? rm : parseFloat(rm);
+                      const v = isNaN(n) ? 0 : n;
+                      total += v;
+                      if (v < 35) allPass = false;
+                    }
+                  });
+                  return { idx, total, status: !presentAny ? 'Absent' : (allPass ? 'Pass' : 'Fail') };
+                });
+                const passedSorted = scored.filter(x => x.status === 'Pass').sort((a, b) => b.total - a.total);
+                const rankIdx = passedSorted.findIndex(x => x.idx === matchIdx);
+                const mine = scored[matchIdx];
+                const rawMine = arr[matchIdx];
+                const mArr = Array.isArray(rawMine.marks) ? rawMine.marks : [];
+                const aArr = Array.isArray(rawMine.absent) ? rawMine.absent : [];
+                const subjectRows = subjects.map((sub, i) => {
+                  const rm = mArr[i] !== undefined ? mArr[i] : 0;
+                  const isAb = Boolean(aArr[i]) || rm === 'absent' || rm === '00';
+                  const n = typeof rm === 'number' ? rm : parseFloat(rm);
+                  const val = isNaN(n) ? 0 : n;
+                  const grade = isAb ? 'AB' : (val >= 60 ? 'A' : (val >= 40 ? 'B' : (val >= 26 ? 'C' : 'D')));
+                  return { subject: sub, mark: isAb ? 'AB' : val, isAbsent: isAb, grade, passed: !isAb && val >= 35 };
+                });
+
+                const maxMarks = subjects.length * 100;
+                examHistory.push({
+                  yearId: yKey,
+                  yearLabel: yearLabels[yKey] || yKey.replace('AY_', '').replace('_', '-'),
+                  classNum: parseInt(cls, 10),
+                  section: sec,
+                  examType: examType,
+                  subjects: subjectRows,
+                  total: mine.total,
+                  maxMarks: maxMarks,
+                  percentage: maxMarks ? ((mine.total / maxMarks) * 100).toFixed(2) : '0.00',
+                  status: mine.status,
+                  rank: rankIdx !== -1 ? (rankIdx + 1) : null
+                });
+              });
+            });
+          });
+        });
+
+        studiedSections.sort((a, b) => b.yearId.localeCompare(a.yearId) || (b.classNum - a.classNum));
+        examHistory.sort((a, b) => {
+          if (a.yearId !== b.yearId) return b.yearId.localeCompare(a.yearId);
+          const ia = examOrder.indexOf(a.examType), ib = examOrder.indexOf(b.examType);
+          return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+        });
+
+        return {
+          name: alumniItem.name,
+          phone: phone,
+          graduationYear: alumniItem.yearLabel || yearLabels[alumniItem.yearKey] || alumniItem.yearKey,
+          lastClass: alumniItem.lastClass,
+          lastSection: alumniItem.lastSection,
+          studiedSections: studiedSections,
+          examHistory: examHistory
+        };
       });
     },
 

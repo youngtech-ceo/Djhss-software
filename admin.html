@@ -19,7 +19,7 @@
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
   <script src="teachersname.js"></script>
   <script src="studentsname.js"></script>
-  <script src="core-db.js?v=20261231c"></script>
+  <script src="core-db.js?v=20270101"></script>
   
 
   <style>
@@ -251,23 +251,6 @@
             </table>
           </div>
         </div>
-
-        <!-- Historical Archive Ingestion Card -->
-        <div class="modern-card" style="grid-column: 1 / -1; margin-top: 10px;">
-          <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin-bottom: 8px;">
-            📦 Historical Ledger Archive Ingestion
-          </h3>
-          <p style="font-size: 13.5px; color: var(--slate-500); margin-bottom: 16px;">
-            Load historical student marks (such as the 2024–2025 backup) into the scoped cloud ledger for archived reporting without mixing with current session data.
-          </p>
-
-          <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
-            <button onclick="handleIngestHistorical2024_2025()" class="btn-primary" style="background: linear-gradient(135deg, #059669, #047857);">
-              <span>📥 Ingest / Sync 2024–2025 Historical Marks</span>
-            </button>
-            <span id="historical-ingest-status" style="font-size: 13px; font-weight: 600; color: var(--slate-600);"></span>
-          </div>
-        </div>
       </div>
     </div>
 
@@ -379,11 +362,17 @@
               <span style="font-size: 11.5px; color: var(--slate-500); margin-top: 2px;">This name is matched with teaching assignments & timetables.</span>
             </div>
 
-            <div class="form-group">
-              <label for="tch-phone">Mobile / Contact Number (Optional)</label>
-              <input type="text" id="tch-phone" placeholder="+91 98765 43210" style="width: 100%;">
-              <span style="font-size: 11px; color: var(--slate-500);">Login uses Username & Password only (Email not required).</span>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+              <div class="form-group" style="flex: 1.4; min-width: 160px;">
+                <label for="tch-phone">Mobile Number * (For Password Reset)</label>
+                <input type="tel" id="tch-phone" placeholder="10-digit mobile number" inputmode="tel" maxlength="13" style="width: 100%;">
+              </div>
+              <div class="form-group" style="flex: 1; min-width: 130px;">
+                <label for="tch-yob">Year of Birth * (Security Q)</label>
+                <input type="text" id="tch-yob" placeholder="e.g. 1988" inputmode="numeric" maxlength="4" style="width: 100%;">
+              </div>
             </div>
+            <span style="font-size: 11px; color: var(--slate-500); margin-top: -8px;">Used for self-service password reset (Username + Mobile + Year of Birth).</span>
 
             <div class="form-group">
               <label for="tch-status">Account Access Status</label>
@@ -828,7 +817,7 @@
 
           <div class="form-group" style="flex-grow: 1;">
             <label for="alumni-search">Search Alumni:</label>
-            <input type="text" id="alumni-search" placeholder="🔍 Search alumni by student name..." onkeyup="renderAlumniTable()" style="width: 100%;">
+            <input type="text" id="alumni-search" placeholder="🔍 Search by name or mobile number..." onkeyup="renderAlumniTable()" style="width: 100%;">
           </div>
         </div>
 
@@ -864,17 +853,18 @@
           <table id="alumni-table">
             <thead>
               <tr>
-                <th style="width: 48px;">#</th>
-                <th style="text-align: left;">Student Name</th>
+                <th class="col-num" style="width: 44px;">#</th>
+                <th class="col-left">Student Name</th>
+                <th class="col-num">Mobile Number</th>
                 <th>Graduation Level</th>
                 <th>Completed Class</th>
                 <th>Last Section</th>
                 <th>Academic Session</th>
-                <th>Status</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="alumni-tbody">
-              <tr><td colspan="7">Loading alumni records...</td></tr>
+              <tr><td colspan="8">Loading alumni records...</td></tr>
             </tbody>
           </table>
         </div>
@@ -934,9 +924,13 @@
                 </datalist>
               </div>
 
-              <div class="form-group" style="flex: 1; min-width: 170px;">
-                <label for="adm-phone">Contact Number (Optional)</label>
-                <input type="text" id="adm-phone" placeholder="+91 98765 43210" style="width: 100%;">
+              <div class="form-group" style="flex: 1; min-width: 150px;">
+                <label for="adm-phone">Mobile Number (Reset)</label>
+                <input type="tel" id="adm-phone" placeholder="10-digit mobile" inputmode="tel" maxlength="13" style="width: 100%;">
+              </div>
+              <div class="form-group" style="flex: 0.8; min-width: 120px;">
+                <label for="adm-yob">Year of Birth (Sec Q)</label>
+                <input type="text" id="adm-yob" placeholder="e.g. 1985" inputmode="numeric" maxlength="4" style="width: 100%;">
               </div>
             </div>
 
@@ -1036,6 +1030,26 @@
     </div>
 
   </main>
+
+  <!-- Alumni Full Profile & Academic History Modal -->
+  <div id="alumniProfileModal" class="modal" onclick="if(event.target===this) closeAlumniProfileModal()">
+    <div class="modal-content" style="max-width: 880px; width: calc(100% - 20px); max-height: 92vh; overflow-y: auto; text-align: left;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; margin-bottom: 14px;">
+        <div>
+          <h3 style="margin: 0; font-size: 19px; font-weight: 800; color: var(--slate-900);" id="alumni-modal-title">🎓 Alumni Student Profile</h3>
+          <p style="margin: 4px 0 0 0; font-size: 13px; color: var(--slate-500);" id="alumni-modal-subtitle">Complete sections studied and examination scores across all academic years.</p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" onclick="printAlumniProfile()" class="btn-primary" style="margin: 0; padding: 7px 14px; font-size: 12.5px;">🖨️ Print Record</button>
+          <button type="button" onclick="closeAlumniProfileModal()" class="btn-secondary" style="margin: 0; padding: 7px 12px; font-size: 12.5px;">✕ Close</button>
+        </div>
+      </div>
+
+      <div id="alumni-modal-body" style="min-height: 120px;">
+        <div style="text-align: center; padding: 28px; color: var(--slate-500);">Loading alumni history...</div>
+      </div>
+    </div>
+  </div>
 
   <!-- Add Student Admission Modal -->
   <div id="studentModal" class="modal">
@@ -1232,30 +1246,6 @@
       });
     }
 
-    function handleIngestHistorical2024_2025() {
-      const statusEl = document.getElementById("historical-ingest-status");
-      statusEl.innerHTML = "⏳ Fetching 2024-25.json backup archive...";
-
-      fetch("2024-25.json")
-        .then(r => {
-          if (!r.ok) throw new Error("Could not load 2024-25.json");
-          return r.json();
-        })
-        .then(data => {
-          statusEl.innerHTML = "⏳ Ingesting into marks_ledger/AY_2024_2025...";
-          return DJHSS.ingestHistoricalArchive("AY_2024_2025", data);
-        })
-        .then(res => {
-          statusEl.innerHTML = `✅ Successfully synchronized ${res.count} exam sets to AY_2024_2025!`;
-          showToast(`Ingested ${res.count} historical mark sets!`);
-          setTimeout(() => { statusEl.innerHTML = ""; }, 6000);
-        })
-        .catch(err => {
-          console.error("Historical ingest failed:", err);
-          statusEl.innerHTML = `❌ Ingestion error: ${err.message}`;
-        });
-    }
-
     // =========================================================================
     // 2. SUBJECTS MASTER
     // =========================================================================
@@ -1370,6 +1360,7 @@
               </td>
               <td style="text-align: left; font-size: 13px; color: var(--slate-700);">
                 ${t.phone ? `<div style="font-weight: 600;">📞 ${t.phone}</div>` : '<span style="color:#94a3b8; font-size:12px;">No contact</span>'}
+                ${t.birthYear ? `<div style="font-size:11.5px; color:#64748b;">YOB: <strong>${t.birthYear}</strong></div>` : '<div style="font-size:11px; color:#f59e0b;">YOB not set</div>'}
               </td>
               <td><span class="${badgeClass}">${statusText}</span></td>
               <td>
@@ -1450,6 +1441,7 @@
       const password = document.getElementById('tch-password').value.trim();
       const displayName = document.getElementById('tch-name').value.trim().toUpperCase();
       const phone = document.getElementById('tch-phone').value.trim();
+      const birthYear = (document.getElementById('tch-yob')?.value || '').trim();
       const isActive = document.getElementById('tch-status').value === 'active';
 
       if (!username) return alert('Username is required (lowercase alphanumeric, e.g. gomathi).');
@@ -1463,6 +1455,7 @@
         displayName: displayName,
         email: '',
         phone: phone,
+        birthYear: birthYear,
         isActive: isActive
       }).then(() => {
         showToast(`Teacher Account "${username}" Saved!`);
@@ -1483,6 +1476,7 @@
       pwdInp.placeholder = 'Leave blank to keep current password';
       document.getElementById('tch-name').value = t.displayName;
       document.getElementById('tch-phone').value = t.phone || '';
+      if (document.getElementById('tch-yob')) document.getElementById('tch-yob').value = t.birthYear || '';
       document.getElementById('tch-status').value = t.isActive ? 'active' : 'inactive';
 
       const saveBtn = document.getElementById('tch-save-btn');
@@ -1524,6 +1518,7 @@
       pwdInp.placeholder = 'Enter password';
       document.getElementById('tch-name').value = '';
       document.getElementById('tch-phone').value = '';
+      if (document.getElementById('tch-yob')) document.getElementById('tch-yob').value = '';
       document.getElementById('tch-status').value = 'active';
 
       const saveBtn = document.getElementById('tch-save-btn');
@@ -1994,18 +1989,19 @@
     // 6. ALUMNI DIRECTORY & ARCHIVE VIEWER
     // =========================================================================
     let cachedAlumniList = [];
+    let currentAlumniPrintData = null;
 
     function loadAlumniDirectory() {
       const tbody = document.getElementById('alumni-tbody');
       if (!tbody) return;
-      tbody.innerHTML = '<tr><td colspan="7">Loading alumni archives from cloud RTDB...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8">Loading alumni archives from cloud RTDB...</td></tr>';
 
       DJHSS.getAlumniArchive().then(list => {
         cachedAlumniList = list || [];
         renderAlumniTable();
       }).catch(err => {
         console.error("Alumni load error:", err);
-        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--danger-600);">Error loading alumni: ${err.message}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="color:var(--danger-600);">Error loading alumni: ${err.message}</td></tr>`;
       });
     }
 
@@ -2016,10 +2012,13 @@
       const tbody = document.getElementById('alumni-tbody');
       if (!tbody) return;
 
-      let filtered = cachedAlumniList.filter(item => {
+      let filtered = cachedAlumniList.map((item, origIdx) => ({ ...item, _origIdx: origIdx })).filter(item => {
         if (yearFilter !== 'ALL' && item.yearKey !== yearFilter) return false;
         if (cohortFilter !== 'ALL' && String(item.lastClass) !== String(cohortFilter)) return false;
-        if (searchFilter && !item.name.toUpperCase().includes(searchFilter)) return false;
+        if (searchFilter) {
+          const hay = `${item.name || ''} ${item.phone || ''}`.toUpperCase();
+          if (!hay.includes(searchFilter)) return false;
+        }
         return true;
       });
 
@@ -2032,28 +2031,169 @@
 
       tbody.innerHTML = '';
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="color:var(--slate-400); padding:28px;">No alumni records found matching the selected filters.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="color:var(--slate-400); padding:28px;">No alumni records found matching the selected filters.</td></tr>';
         return;
       }
 
       filtered.forEach((a, idx) => {
         const is10th = String(a.lastClass) === '10';
         const levelBadge = is10th
-          ? '<span class="table-badge-active" style="background:#ecfdf5; color:#047857;">📜 10th SSLC Passout</span>'
-          : '<span class="table-badge-active" style="background:#f5f3ff; color:#6d28d9;">🏛️ 12th HSC Graduate</span>';
+          ? '<span class="table-badge-active" style="background:#ecfdf5; color:#047857;">📜 10th SSLC</span>'
+          : '<span class="table-badge-active" style="background:#f5f3ff; color:#6d28d9;">🏛️ 12th HSC</span>';
+        const phoneDisplay = a.phone ? `<strong style="color:var(--slate-800);">📞 ${a.phone}</strong>` : '<span style="color:#94a3b8; font-size:12px;">Not added</span>';
 
         tbody.innerHTML += `
           <tr>
-            <td style="color:var(--slate-400); font-weight:700;">${idx + 1}</td>
-            <td style="font-weight:700; color:var(--slate-900); text-align:left;">🎓 ${a.name}</td>
+            <td class="col-num" style="color:var(--slate-400); font-weight:700;">${idx + 1}</td>
+            <td class="col-left" style="font-weight:700; color:var(--primary-700); cursor:pointer;" onclick="openAlumniProfile(${a._origIdx})" title="Click to view full academic history">🎓 ${a.name}</td>
+            <td class="col-num">${phoneDisplay}</td>
             <td>${levelBadge}</td>
-            <td style="font-weight:600;">${a.lastClass}th Standard</td>
-            <td>Section ${a.lastSection}</td>
+            <td style="font-weight:600;">${a.lastClass}th Std</td>
+            <td>Sec ${a.lastSection}</td>
             <td style="font-weight:600; color:var(--primary-700);">${a.yearLabel}</td>
-            <td><span class="table-badge-active">Graduated</span></td>
+            <td>
+              <button type="button" class="btn-primary" style="padding:4px 10px; font-size:11.5px; margin:0;" onclick="openAlumniProfile(${a._origIdx})">👁️ View Profile</button>
+            </td>
           </tr>
         `;
       });
+    }
+
+    function openAlumniProfile(origIdx) {
+      const item = cachedAlumniList[origIdx];
+      if (!item) return;
+      document.getElementById('alumni-modal-title').textContent = `🎓 ${item.name}`;
+      document.getElementById('alumni-modal-subtitle').textContent = `${item.lastClass}th Standard — Section ${item.lastSection} | Batch ${item.yearLabel}`;
+      const body = document.getElementById('alumni-modal-body');
+      body.innerHTML = '<div style="text-align:center; padding:32px; color:var(--slate-500);">⏳ Loading all studied sections &amp; exam marks across sessions...</div>';
+      document.getElementById('alumniProfileModal').style.display = 'flex';
+
+      DJHSS.getAlumniFullProfile(item).then(profile => {
+        const safePhone = String(profile.phone || '').replace(/"/g, '&quot;');
+        let html = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:12px; padding:12px 16px; margin-bottom:16px;">
+            <div>
+              <div style="font-size:11px; font-weight:700; color:#64748b; text-transform:uppercase;">Alumni Mobile Number</div>
+              <div style="display:flex; gap:8px; align-items:center; margin-top:4px; flex-wrap:wrap;">
+                <input type="tel" id="alumni-modal-phone-inp" value="${safePhone}" placeholder="10-digit mobile" inputmode="tel" maxlength="12" style="width:160px; padding:6px 10px; font-size:13px;">
+                <button type="button" class="btn-primary" style="padding:6px 12px; font-size:12px; margin:0;" onclick="saveAlumniModalPhone(${origIdx})">💾 Save Phone</button>
+              </div>
+            </div>
+            <div style="display:flex; gap:12px; flex-wrap:wrap;">
+              <div style="text-align:center; background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:8px 14px;">
+                <div style="font-size:10.5px; color:#64748b; font-weight:700; text-transform:uppercase;">Sections Studied</div>
+                <div style="font-size:18px; font-weight:800; color:#1e3a8a;">${profile.studiedSections.length}</div>
+              </div>
+              <div style="text-align:center; background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:8px 14px;">
+                <div style="font-size:10.5px; color:#64748b; font-weight:700; text-transform:uppercase;">Exams Recorded</div>
+                <div style="font-size:18px; font-weight:800; color:#059669;">${profile.examHistory.length}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-title" style="font-size:14px; font-weight:800; margin:12px 0 6px 0;">🏫 Sections Studied</div>
+          <div class="table-responsive-wrapper" style="margin:0 0 16px 0;">
+            <table>
+              <thead>
+                <tr>
+                  <th class="col-left">Academic Year</th>
+                  <th class="col-num">Standard</th>
+                  <th class="col-num">Section</th>
+                  <th class="col-num">Roll No</th>
+                  <th class="col-num">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${profile.studiedSections.map(sec => `
+                  <tr>
+                    <td class="col-left" style="font-weight:700;">${sec.yearLabel}</td>
+                    <td class="col-num">${sec.classNum}th Std</td>
+                    <td class="col-num">Section ${sec.section}</td>
+                    <td class="col-num">${sec.rollNo || '—'}</td>
+                    <td class="col-num"><span class="table-badge-active">${String(sec.status || 'Active').toUpperCase()}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="section-title" style="font-size:14px; font-weight:800; margin:14px 0 8px 0;">📊 Complete Examination Scores</div>
+        `;
+
+        if (profile.examHistory.length === 0) {
+          html += '<div style="padding:20px; text-align:center; background:#f8fafc; border-radius:10px; color:#64748b;">No exam mark entries found in historical archives for this student.</div>';
+        } else {
+          profile.examHistory.forEach(ex => {
+            const stColor = ex.status === 'Pass' ? '#059669' : (ex.status === 'Absent' ? '#d97706' : '#dc2626');
+            html += `
+              <div class="parent-exam-card" style="margin-bottom:14px;">
+                <div class="parent-exam-header" style="padding:10px 14px;">
+                  <div style="font-size:13.5px; font-weight:800;">${ex.yearLabel} • Std ${ex.classNum}-${ex.section} • ${ex.examType}</div>
+                  <div class="parent-exam-stats">
+                    <span class="parent-stat-chip">Total: ${ex.total}/${ex.maxMarks}</span>
+                    <span class="parent-stat-chip">${ex.percentage}%</span>
+                    <span class="parent-stat-chip" style="background:${stColor}; border-color:transparent;">${ex.status.toUpperCase()}</span>
+                    ${ex.rank ? `<span class="parent-stat-chip">Rank #${ex.rank}</span>` : ''}
+                  </div>
+                </div>
+                <div class="table-responsive-wrapper" style="margin:0; border:none; border-radius:0; box-shadow:none;">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th class="col-left">Subject</th>
+                        <th class="col-num">Mark</th>
+                        <th class="col-num">Grade</th>
+                        <th class="col-num">Result</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      ${ex.subjects.map(sr => `
+                        <tr>
+                          <td class="col-left" style="font-weight:700;">${sr.subject}</td>
+                          <td class="col-num" style="font-weight:800; color:var(--primary-700);">${sr.mark}</td>
+                          <td class="col-num"><span class="grade-pill ${sr.isAbsent ? 'Absent' : sr.grade}">${sr.grade}</span></td>
+                          <td class="col-num" style="font-weight:700; color:${sr.isAbsent ? '#d97706' : (sr.passed ? '#059669' : '#dc2626')};">${sr.isAbsent ? 'ABSENT' : (sr.passed ? 'PASS' : 'FAIL')}</td>
+                        </tr>
+                      `).join('')}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            `;
+          });
+        }
+
+        currentAlumniPrintData = { profile, html };
+        body.innerHTML = html;
+      }).catch(err => {
+        body.innerHTML = `<div style="padding:20px; color:var(--danger-600);">Failed to load alumni profile: ${err.message}</div>`;
+      });
+    }
+
+    function saveAlumniModalPhone(origIdx) {
+      const item = cachedAlumniList[origIdx];
+      if (!item) return;
+      const phone = (document.getElementById('alumni-modal-phone-inp')?.value || '').trim();
+      DJHSS.updateAlumniPhone(item.yearKey, item.archiveIndex, phone).then(cleanPhone => {
+        item.phone = cleanPhone;
+        showToast('Alumni mobile number saved!');
+        renderAlumniTable();
+      }).catch(err => alert(err.message));
+    }
+
+    function closeAlumniProfileModal() {
+      document.getElementById('alumniProfileModal').style.display = 'none';
+    }
+
+    function printAlumniProfile() {
+      if (!currentAlumniPrintData) return;
+      const p = currentAlumniPrintData.profile;
+      DJHSS.printHtmlReport(
+        'Alumni Record - ' + p.name,
+        'ALUMNI ACADEMIC HISTORY: ' + p.name + ' | BATCH ' + p.graduationYear + ' | STD ' + p.lastClass + '-' + p.lastSection + (p.phone ? ' | PHONE: ' + p.phone : ''),
+        currentAlumniPrintData.html,
+        'portrait'
+      );
     }
 
     // =========================================================================
@@ -2092,7 +2232,7 @@
               <td style="color: var(--slate-400); font-weight: 600;">${idx + 1}</td>
               <td style="text-align: left;">
                 <div style="font-weight: 700; color: var(--slate-900);">${a.displayName}</div>
-                <div style="font-size: 11.5px; color: var(--slate-500); font-weight: 600;">${a.designation || (isSuper ? 'Super Admin' : 'Admin')}${a.phone ? ' • 📞 ' + a.phone : ''}</div>
+                <div style="font-size: 11.5px; color: var(--slate-500); font-weight: 600;">${a.designation || (isSuper ? 'Super Admin' : 'Admin')}${a.phone ? ' • 📞 ' + a.phone : ''}${a.birthYear ? ' • YOB: ' + a.birthYear : ''}</div>
               </td>
               <td style="text-align: left;">
                 <span style="background:#eff6ff; color:#2563eb; padding:3px 8px; border-radius:6px; font-size: 12px; font-weight: 700;">${a.username}</span>
@@ -2152,6 +2292,7 @@
       const displayName = document.getElementById('adm-name').value.trim().toUpperCase();
       const designation = document.getElementById('adm-designation').value.trim() || 'Admin';
       const phone = document.getElementById('adm-phone').value.trim();
+      const birthYear = (document.getElementById('adm-yob')?.value || '').trim();
       const isActive = document.getElementById('adm-status').value === 'active';
 
       const isEditing = Boolean(document.getElementById('adm-edit-mode').value);
@@ -2160,7 +2301,7 @@
       if (!displayName) return alert('Full Name is required.');
 
       DJHSS.saveAdminUser({
-        username, password, displayName, designation, phone, isActive
+        username, password, displayName, designation, phone, birthYear, isActive
       }).then(() => {
         showToast(`Admin Account "${username}" Saved!`);
         resetAdminForm();
@@ -2186,6 +2327,7 @@
       dInp.value = a.designation || (isSuper ? 'Super Admin' : 'Admin');
       dInp.readOnly = isSuper;
       document.getElementById('adm-phone').value = a.phone || '';
+      if (document.getElementById('adm-yob')) document.getElementById('adm-yob').value = a.birthYear || '';
       const sInp = document.getElementById('adm-status');
       sInp.value = a.isActive ? 'active' : 'inactive';
       sInp.disabled = isSuper;
@@ -2208,6 +2350,7 @@
       dInp.value = '';
       dInp.readOnly = false;
       document.getElementById('adm-phone').value = '';
+      if (document.getElementById('adm-yob')) document.getElementById('adm-yob').value = '';
       const sInp = document.getElementById('adm-status');
       sInp.value = 'active';
       sInp.disabled = false;

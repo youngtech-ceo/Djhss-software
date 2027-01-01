@@ -347,7 +347,10 @@
 
           <div class="login-input-group">
             <label for="password">Password</label>
-            <input type="password" id="password" placeholder="Enter password" autocomplete="current-password">
+            <div style="position: relative; display: flex; align-items: center;">
+              <input type="password" id="password" placeholder="Enter password" autocomplete="current-password" style="padding-right: 46px; width: 100%; margin: 0;">
+              <button type="button" onclick="togglePasswordEye('password', this)" aria-label="Show or hide password" title="Show/Hide Password" style="position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #475569; cursor: pointer; padding: 6px 8px; font-size: 18px; line-height: 1; box-shadow: none; margin: 0; min-height: 0; width: auto;">👁️</button>
+            </div>
           </div>
 
           <button id="submit" onclick="login()">
@@ -432,7 +435,7 @@
           <a href="all report.html" id="menu-reports-link" style="display: none;">📊 All Reports</a>
           <a href="viewreport.html" id="menu-my-report-link" style="display: none;">📄 My Reports</a>
           <a href="exampage.html">📝 School Mark Entry</a>
-          <a href="admin.html" id="menu-admin-link">⚙️ Admin Panel</a>
+          <a href="admin.html" id="menu-admin-link" style="display: none;">⚙️ Admin Panel</a>
           <a href="helpdesk.html">💬 Help Desk</a>
           <a href="#" class="signout" onclick="logout()">Sign Out ⎋</a>
         </div>
@@ -507,8 +510,8 @@
         </div>
       </section>
 
-      <!-- ADMIN COMMAND CENTER METRICS (Visible for Admin) -->
-      <div id="admin-kpi-section">
+      <!-- ADMIN COMMAND CENTER METRICS (Visible for Admin ONLY — hidden by default to prevent flash for teachers) -->
+      <div id="admin-kpi-section" style="display: none;">
         <section class="kpi-grid">
           <div class="kpi-card">
             <div class="kpi-icon blue">📚</div>
@@ -740,25 +743,56 @@
     </div>
   </div>
 
-  <!-- Modal Support & Password Recovery Dialog -->
-  <div id="supportModal" class="modal">
-    <div class="modal-content">
-      <div style="font-size: 36px; margin-bottom: 8px;">🔐</div>
-      <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 6px;">Account Recovery & Password Reset</h2>
-      <p style="font-size: 13.5px; color: #64748b; margin-bottom: 18px;">
-        Enter your registered email address or username to receive a password reset link.
-      </p>
+  <!-- Modal Password Reset (Username + Mobile Number + Year of Birth) -->
+  <div id="supportModal" class="modal" onclick="if(event.target===this) closeModal()">
+    <div class="modal-content" style="max-width: 440px; text-align: left;">
+      <div style="text-align: center;">
+        <div style="font-size: 36px; margin-bottom: 6px;">🔐</div>
+        <h2 style="font-size: 20px; font-weight: 800; color: #0f172a; margin: 0 0 6px 0;">Reset Password</h2>
+        <p style="font-size: 13px; color: #64748b; margin: 0 0 16px 0;">
+          Verify your <strong>Username</strong>, registered <strong>Mobile Number</strong>, and <strong>Year of Birth</strong> (set by Admin) to set a new password.
+        </p>
+      </div>
 
-      <div style="text-align: left; margin-bottom: 16px;">
-        <label style="display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 6px;">EMAIL OR USERNAME</label>
-        <input type="text" id="reset-identifier" placeholder="e.g. teacher@djhss.edu or teacher" style="width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px;">
+      <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px;">
+        <div>
+          <label for="reset-identifier" style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px; text-transform: uppercase;">Username *</label>
+          <input type="text" id="reset-identifier" placeholder="e.g. gomathi" autocomplete="username" style="width: 100%; box-sizing: border-box; padding: 11px 13px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px;">
+        </div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+          <div style="flex: 1.4; min-width: 150px;">
+            <label for="reset-phone" style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px; text-transform: uppercase;">Mobile Number *</label>
+            <input type="tel" id="reset-phone" placeholder="10-digit mobile" inputmode="tel" maxlength="13" style="width: 100%; box-sizing: border-box; padding: 11px 13px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px;">
+          </div>
+          <div style="flex: 1; min-width: 120px;">
+            <label for="reset-yob" style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px; text-transform: uppercase;">Year of Birth *</label>
+            <input type="text" id="reset-yob" placeholder="e.g. 1990" inputmode="numeric" maxlength="4" style="width: 100%; box-sizing: border-box; padding: 11px 13px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px;">
+          </div>
+        </div>
+
+        <div>
+          <label for="reset-new-password" style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px; text-transform: uppercase;">New Password *</label>
+          <div style="position: relative; display: flex; align-items: center;">
+            <input type="password" id="reset-new-password" placeholder="Enter new password" style="width: 100%; box-sizing: border-box; padding: 11px 44px 11px 13px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px; margin: 0;">
+            <button type="button" onclick="togglePasswordEye('reset-new-password', this)" aria-label="Show or hide new password" style="position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #475569; cursor: pointer; padding: 5px 7px; font-size: 16px; box-shadow: none; margin: 0; min-height: 0; width: auto;">👁️</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="reset-confirm-password" style="display: block; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 4px; text-transform: uppercase;">Confirm Password *</label>
+          <div style="position: relative; display: flex; align-items: center;">
+            <input type="password" id="reset-confirm-password" placeholder="Re-enter new password" style="width: 100%; box-sizing: border-box; padding: 11px 44px 11px 13px; border: 1.5px solid #cbd5e1; border-radius: 10px; font-size: 14px; margin: 0;">
+            <button type="button" onclick="togglePasswordEye('reset-confirm-password', this)" aria-label="Show or hide confirm password" style="position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: #475569; cursor: pointer; padding: 5px 7px; font-size: 16px; box-shadow: none; margin: 0; min-height: 0; width: auto;">👁️</button>
+          </div>
+        </div>
       </div>
 
       <div id="reset-feedback" style="display: none; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 600; margin-bottom: 14px;"></div>
 
-      <div style="display: flex; gap: 10px; justify-content: flex-end;">
-        <button class="btn-secondary" onclick="closeModal()" style="margin: 0; padding: 10px 18px;">Cancel</button>
-        <button class="btn-primary" onclick="handlePasswordReset()" style="margin: 0; padding: 10px 18px;">Send Reset Link</button>
+      <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap;">
+        <button type="button" class="btn-secondary" onclick="closeModal()" style="margin: 0; padding: 10px 18px;">Cancel</button>
+        <button type="button" class="btn-primary" onclick="handlePasswordReset()" style="margin: 0; padding: 10px 18px;">Reset Password</button>
       </div>
     </div>
   </div>
@@ -769,7 +803,7 @@
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
   <script src="teachersname.js"></script>
   <script src="studentsname.js"></script>
-  <script src="core-db.js?v=20261231s"></script>
+  <script src="core-db.js?v=20270101"></script>
 
   <script>
     let activeAcademicYearId = 'AY_2025_2026';
@@ -1186,34 +1220,49 @@
       if (feedback) feedback.style.display = "none";
     }
 
+    function togglePasswordEye(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      if (!inp) return;
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        if (btn) { btn.textContent = '🙈'; btn.title = 'Hide Password'; }
+      } else {
+        inp.type = 'password';
+        if (btn) { btn.textContent = '👁️'; btn.title = 'Show Password'; }
+      }
+    }
+
     function handlePasswordReset() {
-      const input = document.getElementById("reset-identifier").value.trim();
+      const username = (document.getElementById("reset-identifier").value || '').trim();
+      const phone = (document.getElementById("reset-phone").value || '').trim();
+      const yob = (document.getElementById("reset-yob").value || '').trim();
+      const newPwd = (document.getElementById("reset-new-password").value || '').trim();
+      const confirmPwd = (document.getElementById("reset-confirm-password").value || '').trim();
       const feedback = document.getElementById("reset-feedback");
-      if (!input) {
-        feedback.style.display = "block";
+
+      feedback.style.display = "block";
+      if (!username || !phone || !yob || !newPwd || !confirmPwd) {
         feedback.style.background = "#fee2e2";
         feedback.style.color = "#dc2626";
-        feedback.textContent = "Please enter your email or username.";
+        feedback.textContent = "Please fill in all fields (Username, Mobile, Year of Birth, New & Confirm Password).";
         return;
       }
 
-      feedback.style.display = "block";
       feedback.style.background = "#eff6ff";
       feedback.style.color = "#2563eb";
-      feedback.textContent = "Sending reset request...";
+      feedback.textContent = "Verifying details and updating password...";
 
-      DJHSS.sendPasswordReset(input).then(res => {
+      DJHSS.resetPasswordWithVerification(username, phone, yob, newPwd, confirmPwd).then(() => {
         feedback.style.background = "#ecfdf5";
         feedback.style.color = "#059669";
-        if (res.method === 'email') {
-          feedback.textContent = `✅ Password reset email sent to ${res.email}! Check your inbox.`;
-        } else {
-          feedback.textContent = `✅ Reset request logged for ${input}. The administrator has been notified.`;
-        }
+        feedback.textContent = "✅ Password reset successfully! You can now sign in with your new password.";
+        document.getElementById("reset-new-password").value = '';
+        document.getElementById("reset-confirm-password").value = '';
+        setTimeout(() => closeModal(), 2200);
       }).catch(err => {
         feedback.style.background = "#fee2e2";
         feedback.style.color = "#dc2626";
-        feedback.textContent = "Error: " + (err.message || "Account not found.");
+        feedback.textContent = "❌ " + (err.message || "Verification failed.");
       });
     }
 
