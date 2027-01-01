@@ -19,7 +19,7 @@
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
   <script src="teachersname.js"></script>
   <script src="studentsname.js"></script>
-  <script src="core-db.js?v=20270101a"></script>
+  <script src="core-db.js?v=20270101b"></script>
   
 
   <style>
@@ -175,6 +175,7 @@
       <button class="admin-tab-btn" onclick="switchTab('teachers')">👩‍🏫 Faculty Master & Assignments</button>
       <button class="admin-tab-btn" onclick="switchTab('students')">👨‍🎓 Student Master & Enrolment</button>
       <button class="admin-tab-btn" onclick="switchTab('promotion')">🎓 Promotion & Year Rollover</button>
+      <button class="admin-tab-btn" onclick="switchTab('marks-status')">✅ Mark Entry Tracker</button>
       <button class="admin-tab-btn" onclick="switchTab('alumni')">🎓 Alumni Directory</button>
       <button class="admin-tab-btn" id="tab-btn-admins" onclick="switchTab('admins')" style="display: none;">👑 Admin Accounts</button>
       <button class="admin-tab-btn" onclick="switchTab('audit')">🛡️ Audit Logs</button>
@@ -645,6 +646,8 @@
           </div>
         </div>
 
+        <div id="stu-count-summary" style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;"></div>
+
         <div class="table-responsive-wrapper">
           <table id="students-table">
             <thead>
@@ -772,6 +775,115 @@
               <tbody id="promo-preview-tbody"></tbody>
             </table>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================================
+         TAB 5B: MARK ENTRY COMPLETION TRACKER (CLASS-WISE & FACULTY-WISE)
+         ========================================================================= -->
+    <div id="tab-marks-status" class="tab-content">
+      <div class="modern-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+          <div>
+            <h3 style="font-size: 18px; font-weight: 800; color: var(--slate-900); margin: 0;">
+              ✅ Examination Mark Entry Tracker (Classes &amp; Faculties)
+            </h3>
+            <p style="font-size: 13.5px; color: var(--slate-500); margin: 4px 0 0 0;">
+              Check which class-sections and faculty members have entered marks vs. pending (e.g. 6-A TAMIL, 7-D TAMIL).
+            </p>
+          </div>
+          <button type="button" onclick="printMarkEntryTracker()" class="btn-secondary" style="margin: 0;">🖨️ Print Status Report</button>
+        </div>
+
+        <div class="filter-bar" style="border: 1.5px solid var(--slate-200); margin-bottom: 20px;">
+          <div class="form-group">
+            <label for="status-ay-select">Academic Year:</label>
+            <select id="status-ay-select"></select>
+          </div>
+
+          <div class="form-group">
+            <label for="status-exam-select">Exam Type:</label>
+            <select id="status-exam-select">
+              <option value="1st-Midterm">1st-Midterm</option>
+              <option value="QUATERLY">QUATERLY</option>
+              <option value="2nd Midterm">2nd Midterm</option>
+              <option value="HALFYEARLY" selected>HALFYEARLY</option>
+              <option value="REVISION-1">REVISION-1</option>
+              <option value="REVISION-2">REVISION-2</option>
+              <option value="REVISION-3">REVISION-3</option>
+              <option value="ANNUAL EXAM">ANNUAL EXAM</option>
+              <option value="TEST1">TEST 1</option>
+              <option value="TEST2">TEST 2</option>
+              <option value="TEST3">TEST 3</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="status-view-mode">View By:</label>
+            <select id="status-view-mode" onchange="renderMarkEntryTracker()">
+              <option value="sections" selected>By Class-Section</option>
+              <option value="faculties">By Faculty (Staff)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="status-filter-state">Filter:</label>
+            <select id="status-filter-state" onchange="renderMarkEntryTracker()">
+              <option value="all">All</option>
+              <option value="pending">Pending Only</option>
+              <option value="complete">Completed Only</option>
+            </select>
+          </div>
+
+          <div class="form-group" style="flex-grow: 1;">
+            <label for="status-search">Search:</label>
+            <input type="text" id="status-search" placeholder="🔍 Search 6-A, TAMIL, faculty..." onkeyup="renderMarkEntryTracker()" style="width: 100%;">
+          </div>
+
+          <div class="form-group" style="align-self: flex-end;">
+            <button type="button" onclick="loadMarkEntryTracker()" class="btn-primary" style="margin: 0;">🔍 Check Status</button>
+          </div>
+        </div>
+
+        <!-- Tracker KPIs -->
+        <div class="kpi-grid" id="status-kpi-grid" style="margin-bottom: 18px;">
+          <div class="kpi-card">
+            <div class="kpi-icon green">✅</div>
+            <div class="kpi-data">
+              <span class="kpi-label">Sections Completed</span>
+              <span class="kpi-value" id="st-sec-done">0</span>
+              <span class="kpi-subtext" id="st-sec-total-sub">of 0 Sections</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon amber">⏳</div>
+            <div class="kpi-data">
+              <span class="kpi-label">Sections Pending / Partial</span>
+              <span class="kpi-value" id="st-sec-pend">0</span>
+              <span class="kpi-subtext" id="st-sec-partial-sub">0 Partial</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon blue">👩‍🏫</div>
+            <div class="kpi-data">
+              <span class="kpi-label">Faculties Completed All</span>
+              <span class="kpi-value" id="st-fac-done">0</span>
+              <span class="kpi-subtext" id="st-fac-total-sub">of 0 Assigned</span>
+            </div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-icon purple">📋</div>
+            <div class="kpi-data">
+              <span class="kpi-label">Faculties With Pending</span>
+              <span class="kpi-value" id="st-fac-pend">0</span>
+              <span class="kpi-subtext">Pending entries</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="mark-entry-tracker-body" class="table-responsive-wrapper">
+          <div style="padding: 28px; text-align: center; color: var(--slate-400);">Select Academic Year and Exam Type, then click <strong>Check Status</strong>.</div>
         </div>
       </div>
     </div>
@@ -1196,6 +1308,7 @@
       if (tabId === 'audit') loadAuditLogs();
       if (tabId === 'students') loadStudentEnrolments();
       if (tabId === 'teachers') loadTeachersData();
+      if (tabId === 'marks-status') loadMarkEntryTracker();
       if (tabId === 'alumni') loadAlumniDirectory();
       if (tabId === 'admins') {
         if (!DJHSS.isSuperAdmin()) {
@@ -1224,12 +1337,14 @@
         const assignSelect = document.getElementById('assign-ay');
         const workloadAySelect = document.getElementById('workload-ay-filter');
         const stuAySelect = document.getElementById('stu-filter-ay');
+        const statusAySelect = document.getElementById('status-ay-select');
         const promoSrc = document.getElementById('promo-source-year');
         const promoDst = document.getElementById('promo-dest-year');
 
         tbody.innerHTML = '';
         assignSelect.innerHTML = '';
         if (workloadAySelect) workloadAySelect.innerHTML = '';
+        if (statusAySelect) statusAySelect.innerHTML = '';
         stuAySelect.innerHTML = '';
         promoSrc.innerHTML = '';
         promoDst.innerHTML = '';
@@ -1256,6 +1371,7 @@
           const optSel = `<option value="${y.id}" ${y.isCurrent || y.status === 'Active' ? 'selected' : ''}>${y.year} (${y.status})</option>`;
           assignSelect.innerHTML += optSel;
           if (workloadAySelect) workloadAySelect.innerHTML += optSel;
+          if (statusAySelect) statusAySelect.innerHTML += optSel;
           stuAySelect.innerHTML += optSel;
           promoSrc.innerHTML += opt;
           promoDst.innerHTML += opt;
@@ -1825,7 +1941,20 @@
         tbody.innerHTML = '';
         if (!list || list.length === 0) {
           tbody.innerHTML = '<tr><td colspan="7" style="color: var(--slate-400);">No students enrolled for this class and section.</td></tr>';
+          const sumEl = document.getElementById('stu-count-summary');
+          if (sumEl) sumEl.innerHTML = '';
           return;
+        }
+
+        const activeCount = list.filter(s => s && s.status !== 'tc').length;
+        const tcCount = list.length - activeCount;
+        const sumEl = document.getElementById('stu-count-summary');
+        if (sumEl) {
+          sumEl.innerHTML = `
+            <span class="workload-chip ct">✅ Confirmed Active: ${activeCount}</span>
+            <span class="workload-chip" style="background:#fef3c7; color:#92400e; border-color:#fcd34d;">📜 TC (Moved to Alumni): ${tcCount}</span>
+            <span class="workload-chip">Total Records: ${list.length}</span>
+          `;
         }
 
         list.forEach((s, idx) => {
@@ -2000,10 +2129,11 @@
     }
 
     function setStudentTC(ayId, cls, sec, idx) {
-      if (!confirm('Mark this student with TC / Withdrawn status? Their historical exam marks will be preserved.')) return;
+      if (!confirm('Issue TC for this student?\n\nThey will be removed from the active class count and moved to the Alumni Directory (historical marks preserved).')) return;
       DJHSS.updateStudentStatus(ayId, cls, sec, idx, 'tc').then(() => {
-        showToast('Student status set to TC.');
+        showToast('TC issued! Student removed from active count & moved to Alumni.');
         loadStudentEnrolments();
+        loadAlumniDirectory();
       });
     }
 
@@ -2093,7 +2223,7 @@
       const srcYear = document.getElementById('promo-source-year').value;
       const dstYear = document.getElementById('promo-dest-year').value;
 
-      if (!confirm(`Confirm execution of cohort promotion from ${srcYear} into ${dstYear}? 10th & 12th standard students will graduate into Alumni archives.`)) return;
+      if (!confirm(`Confirm execution of cohort promotion from ${srcYear} into ${dstYear}?\n\n• Mobile numbers preserved (new roll numbers assigned alphabetically)\n• 10th & 12th passouts moved to Alumni (exact single count)\n• Source year "${srcYear}" will be LOCKED/CLOSED automatically.`)) return;
 
       // Update target sections from dropdowns
       currentPreviewData.promotions.forEach((p, idx) => {
@@ -2103,8 +2233,9 @@
 
       DJHSS.executePromotion(srcYear, dstYear, currentPreviewData.promotions, currentPreviewData.alumni, srcYear)
         .then(() => {
-          alert('Promotion executed successfully! Students have been rolled over into destination academic session.');
+          alert(`Promotion complete! Mobile numbers preserved, Alumni updated, and academic year "${srcYear}" has been LOCKED/CLOSED.`);
           document.getElementById('promotion-preview-wrap').style.display = 'none';
+          loadAcademicYearsList();
           loadAlumniDirectory();
         })
         .catch(err => {
@@ -2163,8 +2294,11 @@
       }
 
       filtered.forEach((a, idx) => {
+        const isTC = String(a.status || '').toUpperCase() === 'TC' || a.graduated === false;
         const is10th = String(a.lastClass) === '10';
-        const levelBadge = is10th
+        const levelBadge = isTC
+          ? '<span class="table-badge-draft" style="background:#fef3c7; color:#92400e;">📜 TC / Transferred</span>'
+          : is10th
           ? '<span class="table-badge-active" style="background:#ecfdf5; color:#047857;">📜 10th SSLC</span>'
           : '<span class="table-badge-active" style="background:#f5f3ff; color:#6d28d9;">🏛️ 12th HSC</span>';
         const phoneDisplay = a.phone ? `<strong style="color:var(--slate-800);">📞 ${a.phone}</strong>` : '<span style="color:#94a3b8; font-size:12px;">Not added</span>';
@@ -2320,6 +2454,166 @@
         'ALUMNI ACADEMIC HISTORY: ' + p.name + ' | BATCH ' + p.graduationYear + ' | STD ' + p.lastClass + '-' + p.lastSection + (p.phone ? ' | PHONE: ' + p.phone : ''),
         currentAlumniPrintData.html,
         'portrait'
+      );
+    }
+
+    // =========================================================================
+    // 6B. MARK ENTRY COMPLETION TRACKER (CLASS-WISE & FACULTY-WISE)
+    // =========================================================================
+    let cachedMarkStatusData = null;
+
+    function loadMarkEntryTracker() {
+      const ayId = document.getElementById('status-ay-select')?.value || 'AY_2026_2027';
+      const examType = document.getElementById('status-exam-select')?.value || 'HALFYEARLY';
+      const body = document.getElementById('mark-entry-tracker-body');
+      if (!body) return;
+      body.innerHTML = '<div style="padding: 28px; text-align: center; color: var(--slate-500);">⏳ Checking mark entry status across all classes &amp; faculties...</div>';
+
+      DJHSS.getMarkEntryStatus(ayId, examType).then(data => {
+        cachedMarkStatusData = { ...data, ayId, examType };
+        const s = data.summary;
+        document.getElementById('st-sec-done').textContent = s.completedSections;
+        document.getElementById('st-sec-total-sub').textContent = `of ${s.totalSections} Sections`;
+        document.getElementById('st-sec-pend').textContent = s.pendingSections;
+        document.getElementById('st-sec-partial-sub').textContent = `${s.partialSections} Partial`;
+        document.getElementById('st-fac-done').textContent = s.completedFaculties;
+        document.getElementById('st-fac-total-sub').textContent = `of ${s.totalFaculties} Assigned`;
+        document.getElementById('st-fac-pend').textContent = s.pendingFaculties;
+        renderMarkEntryTracker();
+      }).catch(err => {
+        body.innerHTML = `<div style="padding: 24px; color: var(--danger-600);">Failed to check mark entry status: ${err.message}</div>`;
+      });
+    }
+
+    function renderMarkEntryTracker() {
+      const body = document.getElementById('mark-entry-tracker-body');
+      if (!body || !cachedMarkStatusData) return;
+      const mode = document.getElementById('status-view-mode')?.value || 'sections';
+      const filterState = document.getElementById('status-filter-state')?.value || 'all';
+      const q = (document.getElementById('status-search')?.value || '').trim().toUpperCase();
+
+      if (mode === 'faculties') {
+        const list = (cachedMarkStatusData.faculties || []).filter(f => {
+          if (filterState === 'pending' && f.allCompleted) return false;
+          if (filterState === 'complete' && !f.allCompleted) return false;
+          if (q) {
+            const hay = `${f.name} ${f.pendingItems.map(i => i.classSection + ' ' + i.subject).join(' ')} ${f.completedItems.map(i => i.classSection + ' ' + i.subject).join(' ')}`.toUpperCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (list.length === 0) {
+          body.innerHTML = '<div style="padding: 28px; text-align: center; color: var(--slate-400);">No faculty records match this filter.</div>';
+          return;
+        }
+
+        body.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th class="col-num" style="width: 44px;">#</th>
+                <th class="col-left">Faculty Name</th>
+                <th class="col-num">Assigned</th>
+                <th class="col-num">Entered</th>
+                <th class="col-num">Pending</th>
+                <th class="col-left">Pending Classes &amp; Subjects</th>
+                <th class="col-num">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map((f, idx) => {
+                const statusBadge = f.allCompleted
+                  ? '<span class="table-badge-active">✅ All Completed</span>'
+                  : `<span class="table-badge-draft" style="background:#fee2e2; color:#b91c1c;">⏳ ${f.pendingItems.length} Pending</span>`;
+                const pendChips = f.pendingItems.length
+                  ? f.pendingItems.map(i => `<span class="workload-chip" style="background:#fef2f2; color:#b91c1c; border-color:#fecaca;">${i.classSection} ${i.subject}</span>`).join('')
+                  : '<span style="color:#059669; font-weight:700; font-size:12px;">All Entered ✓</span>';
+                return `
+                  <tr>
+                    <td class="col-num" style="color:var(--slate-400); font-weight:600;">${idx + 1}</td>
+                    <td class="col-left" style="font-weight:700; color:var(--slate-900);">👤 ${f.name}</td>
+                    <td class="col-num" style="font-weight:700;">${f.total}</td>
+                    <td class="col-num" style="color:#059669; font-weight:700;">${f.completedItems.length}</td>
+                    <td class="col-num" style="color:${f.pendingItems.length ? '#dc2626' : '#64748b'}; font-weight:700;">${f.pendingItems.length}</td>
+                    <td class="col-left">${pendChips}</td>
+                    <td class="col-num">${statusBadge}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      } else {
+        const list = (cachedMarkStatusData.sections || []).filter(sec => {
+          if (filterState === 'pending' && sec.status === 'complete') return false;
+          if (filterState === 'complete' && sec.status !== 'complete') return false;
+          if (q) {
+            const hay = `${sec.classSection} ${sec.pendingSubjects.map(i => i.subject + ' ' + i.teacher).join(' ')} ${sec.enteredSubjects.map(i => i.subject + ' ' + i.teacher).join(' ')}`.toUpperCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (list.length === 0) {
+          body.innerHTML = '<div style="padding: 28px; text-align: center; color: var(--slate-400);">No class-sections match this filter.</div>';
+          return;
+        }
+
+        body.innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th class="col-num" style="width: 44px;">#</th>
+                <th class="col-num">Class-Section</th>
+                <th class="col-num">Progress</th>
+                <th class="col-left">Entered Subjects</th>
+                <th class="col-left">Pending Subjects (Faculty)</th>
+                <th class="col-num">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list.map((sec, idx) => {
+                const statusBadge = sec.status === 'complete'
+                  ? '<span class="table-badge-active">✅ Complete</span>'
+                  : sec.status === 'partial'
+                  ? '<span class="table-badge-draft">🟡 Partial</span>'
+                  : '<span class="table-badge-draft" style="background:#fee2e2; color:#b91c1c;">❌ Not Entered</span>';
+                const entChips = sec.enteredSubjects.length
+                  ? sec.enteredSubjects.map(i => `<span class="workload-chip ct">${i.subject}</span>`).join('')
+                  : '<span style="color:#94a3b8; font-size:12px;">None yet</span>';
+                const pendChips = sec.pendingSubjects.length
+                  ? sec.pendingSubjects.map(i => `<span class="workload-chip" style="background:#fef2f2; color:#b91c1c; border-color:#fecaca;">${i.subject}${i.teacher ? ' (' + i.teacher + ')' : ''}</span>`).join('')
+                  : '<span style="color:#059669; font-weight:700; font-size:12px;">All Completed ✓</span>';
+                return `
+                  <tr>
+                    <td class="col-num" style="color:var(--slate-400); font-weight:600;">${idx + 1}</td>
+                    <td class="col-num"><span class="workload-chip">${sec.classSection}</span></td>
+                    <td class="col-num" style="font-weight:800;">${sec.enteredSubjects.length}/${sec.totalSubjects}</td>
+                    <td class="col-left">${entChips}</td>
+                    <td class="col-left">${pendChips}</td>
+                    <td class="col-num">${statusBadge}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+    }
+
+    function printMarkEntryTracker() {
+      const body = document.getElementById('mark-entry-tracker-body');
+      if (!cachedMarkStatusData || !body || !body.querySelector('table')) {
+        alert('Please check mark entry status first before printing.');
+        return;
+      }
+      const modeLabel = document.getElementById('status-view-mode')?.value === 'faculties' ? 'FACULTY-WISE' : 'CLASS-SECTION WISE';
+      DJHSS.printHtmlReport(
+        'Mark Entry Status Tracker - DJHSS',
+        'MARK ENTRY STATUS (' + modeLabel + ') — ' + cachedMarkStatusData.examType + ' | ' + cachedMarkStatusData.ayId.replace('AY_', '').replace('_', '-'),
+        body.innerHTML,
+        'landscape'
       );
     }
 

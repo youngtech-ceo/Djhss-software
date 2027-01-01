@@ -1854,16 +1854,58 @@
 
     updateStudentStatus: function (academicYearId, classNum, section, studentIndex, newStatus) {
       const self = this;
-      return self.getEnrolments(academicYearId, classNum, section).then(list => {
-        if (list[studentIndex]) {
-          list[studentIndex].status = newStatus;
-          return self.db.ref(`enrolments/${academicYearId}/${classNum}/${section}`).set(list).then(() => {
-            self.logAudit('UPDATE_STUDENT_STATUS', 'enrolments', list[studentIndex].studentId, {
-              status: newStatus,
-              name: list[studentIndex].name
-            });
-          });
+      return self.getEnrolments(academicYearId, classNum, section).then(async list => {
+        const stu = list[studentIndex];
+        if (!stu) return;
+        stu.status = newStatus;
+        if (newStatus === 'tc') {
+          stu.tcDate = new Date().toISOString();
         }
+
+        const updates = {
+          [`enrolments/${academicYearId}/${classNum}/${section}`]: list
+        };
+
+        // When a student receives TC, also move them into Alumni Directory (deduplicated)
+        if (newStatus === 'tc') {
+          const yearSnap = await self.db.ref(`academic_years/${academicYearId}/year`).once('value').catch(() => ({ val: () => null }));
+          const yearLabel = yearSnap.val() || academicYearId.replace(/^AY_/, '').replace(/_/g, '-');
+          const archSnap = await self.db.ref(`alumni_archive/${academicYearId}`).once('value').catch(() => ({ val: () => [] }));
+          const rawArch = archSnap.val();
+          const archList = Array.isArray(rawArch) ? rawArch.slice() : Object.values(rawArch || {});
+          const norm = s => String(s || '').trim().toUpperCase();
+          const alreadyExists = archList.some(a =>
+            a && ((stu.studentId && a.studentId === stu.studentId) ||
+                  (norm(a.name) === norm(stu.name) && String(a.lastClass) === String(classNum) && String(a.lastSection) === String(section)))
+          );
+          if (!alreadyExists) {
+            archList.push({
+              studentId: stu.studentId || '',
+              name: stu.name,
+              lastClass: parseInt(classNum, 10),
+              lastSection: String(section),
+              yearLabel: yearLabel,
+              phone: stu.parentPhone || '',
+              status: 'TC',
+              graduated: false,
+              tcDate: stu.tcDate
+            });
+            updates[`alumni_archive/${academicYearId}`] = archList;
+            const setSnap = await self.db.ref(`settings/alumni/${academicYearId}`).once('value').catch(() => ({ val: () => null }));
+            if (setSnap.val() !== null) {
+              updates[`settings/alumni/${academicYearId}`] = archList;
+            }
+          }
+        }
+
+        return self.db.ref().update(updates).then(() => {
+          self.logAudit('UPDATE_STUDENT_STATUS', 'enrolments', stu.studentId || `${classNum}_${section}_${studentIndex}`, {
+            status: newStatus,
+            name: stu.name,
+            movedToAlumni: newStatus === 'tc'
+          });
+          return stu;
+        });
       });
     },
 
@@ -2036,12 +2078,15 @@
 
         // Lookup student metadata (parentPhone, from10thAlumni) from sourceYear enrolments
         const srcMetaById = {};
+        const srcMetaByName = {};
         Object.keys(srcEnrols).forEach(c => {
           const cObj = srcEnrols[c] || {};
           Object.keys(cObj).forEach(sec => {
             const list = Array.isArray(cObj[sec]) ? cObj[sec] : Object.values(cObj[sec] || {});
             list.forEach(s => {
-              if (s && s.studentId) srcMetaById[s.studentId] = s;
+              if (!s) return;
+              if (s.studentId) srcMetaById[s.studentId] = s;
+              if (s.name) srcMetaByName[c + '|' + sec + '|' + norm(s.name)] = s;
             });
           });
         });
@@ -2049,20 +2094,22 @@
         const destEnrolments = {};
         for (let c = 6; c <= 12; c++) destEnrolments[c] = {};
 
-        // Group promoted students into destination year structure (preserving phone & from10thAlumni)
+        // Group promoted students into destination year structure (ALWAYS preserving mobile number & from10thAlumni!)
         promotionsList.forEach(item => {
           const targetClass = item.isRetained ? item.currentClass : item.nextClass;
           const targetSec = item.proposedSection || item.currentSection;
           if (!destEnrolments[targetClass][targetSec]) destEnrolments[targetClass][targetSec] = [];
 
-          const prevMeta = (item.studentId && srcMetaById[item.studentId]) || {};
+          const prevMeta = (item.studentId && srcMetaById[item.studentId])
+            || srcMetaByName[item.currentClass + '|' + item.currentSection + '|' + norm(item.name)]
+            || {};
           const stuEntry = {
-            studentId: item.studentId,
+            studentId: item.studentId || prevMeta.studentId || ('STU_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
             name: item.name,
             status: 'active',
             promotedFrom: `${item.currentClass}-${item.currentSection}`
           };
-          if (prevMeta.parentPhone) stuEntry.parentPhone = prevMeta.parentPhone;
+          if (prevMeta.parentPhone || item.parentPhone) stuEntry.parentPhone = prevMeta.parentPhone || item.parentPhone;
           if (prevMeta.from10thAlumni) stuEntry.from10thAlumni = prevMeta.from10thAlumni;
           destEnrolments[targetClass][targetSec].push(stuEntry);
         });
@@ -2128,7 +2175,10 @@
 
         const updates = {
           ...alumniUpdates,
-          [`enrolments/${destYearId}`]: destEnrolments
+          [`enrolments/${destYearId}`]: destEnrolments,
+          // Auto-lock/close source academic year after full promotion
+          [`academic_years/${sourceYearId}/status`]: 'Closed',
+          [`academic_years/${sourceYearId}/isCurrent`]: false
         };
 
         for (let c = 6; c <= 12; c++) {
@@ -2142,10 +2192,11 @@
             promotedCount: promotionsList.length,
             alumniCount: dedupedBatch.length,
             dedupedPriorYears: Object.keys(modifiedPriorYears).length,
+            sourceYearLocked: true,
             sourceYear: sourceYearId,
             destinationYear: destYearId
           });
-          return { success: true, count: promotionsList.length, alumniCount: dedupedBatch.length };
+          return { success: true, count: promotionsList.length, alumniCount: dedupedBatch.length, sourceYearLocked: true };
         });
       });
     },
@@ -2411,6 +2462,126 @@
             resolve(Object.values(data));
           })
           .catch(reject);
+      });
+    },
+
+    /**
+     * Compute Mark Entry Completion Status (Class-Section wise AND Faculty wise) for Admin / Super Admin
+     */
+    getMarkEntryStatus: function (academicYearId, examType) {
+      const self = this;
+      return Promise.all([
+        self.getTeacherAssignments(academicYearId),
+        self.db.ref(`enrolments/${academicYearId}`).once('value').then(s => s.val() || {}),
+        self.db.ref(`marks_ledger/${academicYearId}`).once('value').then(s => s.val() || {})
+      ]).then(([assignments, enrols, ledger]) => {
+        const sectionKeys = new Set();
+        const collectKeys = (obj) => {
+          Object.keys(obj || {}).forEach(cls => {
+            Object.keys(obj[cls] || {}).forEach(sec => {
+              sectionKeys.add(`${cls}|${sec}`);
+            });
+          });
+        };
+        collectKeys(assignments);
+        collectKeys(enrols);
+
+        const isSubjectEntered = (marksArr, subIdx) => {
+          if (!marksArr || marksArr.length === 0) return false;
+          for (let i = 0; i < marksArr.length; i++) {
+            const st = marksArr[i];
+            if (!st) continue;
+            const rawM = Array.isArray(st.marks) ? st.marks[subIdx] : undefined;
+            const isAb = (Array.isArray(st.absent) && st.absent[subIdx] === true) || rawM === 'absent';
+            if (isAb) return true;
+            const n = typeof rawM === 'number' ? rawM : parseFloat(rawM);
+            if (!isNaN(n) && n > 0) return true;
+          }
+          return false;
+        };
+
+        const sortedKeys = Array.from(sectionKeys).sort((a, b) => {
+          const [ca, sa] = a.split('|');
+          const [cb, sb] = b.split('|');
+          return (Number(ca) - Number(cb)) || sa.localeCompare(sb);
+        });
+
+        const sections = [];
+        const facultyMap = {};
+        const ensureFac = (name) => {
+          const key = String(name || '').trim().toUpperCase();
+          if (!key) return null;
+          if (!facultyMap[key]) {
+            facultyMap[key] = { name: key, completedItems: [], pendingItems: [] };
+          }
+          return facultyMap[key];
+        };
+
+        sortedKeys.forEach(k => {
+          const [cls, sec] = k.split('|');
+          const clsSec = `${cls}-${sec}`;
+          const subjects = self.getStandardSubjects(parseInt(cls, 10), sec);
+          const secAssign = (assignments && assignments[cls] && assignments[cls][sec]) || {};
+          const rawMarks = ledger && ledger[cls] && ledger[cls][sec] && ledger[cls][sec][examType];
+          const marksArr = rawMarks ? (Array.isArray(rawMarks) ? rawMarks : Object.values(rawMarks)) : [];
+
+          const enteredSubjects = [];
+          const pendingSubjects = [];
+
+          subjects.forEach((sub, sIdx) => {
+            const teacher = secAssign[sub] ? String(secAssign[sub]).trim().toUpperCase() : '';
+            const entered = isSubjectEntered(marksArr, sIdx);
+            if (entered) {
+              enteredSubjects.push({ subject: sub, teacher });
+            } else {
+              pendingSubjects.push({ subject: sub, teacher });
+            }
+
+            if (teacher) {
+              const fac = ensureFac(teacher);
+              if (fac) {
+                if (entered) fac.completedItems.push({ classSection: clsSec, subject: sub });
+                else fac.pendingItems.push({ classSection: clsSec, subject: sub });
+              }
+            }
+          });
+
+          let status = 'pending';
+          if (enteredSubjects.length === subjects.length && subjects.length > 0) status = 'complete';
+          else if (enteredSubjects.length > 0) status = 'partial';
+
+          sections.push({
+            classNum: parseInt(cls, 10),
+            section: sec,
+            classSection: clsSec,
+            totalSubjects: subjects.length,
+            enteredSubjects,
+            pendingSubjects,
+            status
+          });
+        });
+
+        const faculties = Object.values(facultyMap)
+          .map(f => ({
+            name: f.name,
+            completedItems: f.completedItems,
+            pendingItems: f.pendingItems,
+            total: f.completedItems.length + f.pendingItems.length,
+            allCompleted: f.pendingItems.length === 0 && f.completedItems.length > 0
+          }))
+          .sort((a, b) => (b.pendingItems.length - a.pendingItems.length) || a.name.localeCompare(b.name));
+
+        const summary = {
+          totalSections: sections.length,
+          completedSections: sections.filter(s => s.status === 'complete').length,
+          partialSections: sections.filter(s => s.status === 'partial').length,
+          pendingSections: sections.filter(s => s.status !== 'complete').length,
+          totalFaculties: faculties.length,
+          completedFaculties: faculties.filter(f => f.allCompleted).length,
+          pendingFaculties: faculties.filter(f => !f.allCompleted).length
+        };
+
+        return { summary, sections, faculties };
       });
     },
 
