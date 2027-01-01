@@ -29,7 +29,7 @@
 
   <script src="teachersname.js"></script>
   <script src="studentsname.js"></script>
-  <script src="core-db.js?v=20261231s"></script>
+  <script src="core-db.js?v=20270101a"></script>
 
   <style>
     .mark-control-bar {
@@ -374,6 +374,47 @@
           <label for="new-student-name" style="font-size: 12px; font-weight: 700; color: var(--slate-600); text-transform: uppercase;">Student Full Name *</label>
           <input type="text" id="new-student-name" placeholder="Enter student name (e.g. S. PRAVEEN)" style="width: 100%; text-transform: uppercase; padding: 11px 14px; border: 1.5px solid var(--slate-300); border-radius: var(--radius-md); font-size: 14px;">
         </div>
+
+        <!-- 11th Standard Returning 10th Alumni Prompt -->
+        <div id="exam-11th-alumni-panel" style="display: none; background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 12px; padding: 12px;">
+          <div style="font-size: 12px; font-weight: 800; color: #1e3a8a; margin-bottom: 6px;">
+            🎓 Did this student study 10th Std in DJHSS?
+          </div>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap; font-size: 12.5px; font-weight: 600;">
+            <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
+              <input type="radio" name="exam-from-djhss" value="no" checked onchange="toggleExam10thAlumniFields()" style="width:15px; height:15px;">
+              <span>No (New student)</span>
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer;">
+              <input type="radio" name="exam-from-djhss" value="yes" onchange="toggleExam10thAlumniFields()" style="width:15px; height:15px;">
+              <span>Yes (10th Alumni)</span>
+            </label>
+          </div>
+          <div id="exam-10th-alumni-fields" style="display: none; margin-top: 10px;">
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+              <select id="exam-10th-year" onchange="loadExam10thAlumniOptions()" style="flex: 1; padding: 8px;">
+                <option value="AY_2025_2026">2025-2026</option>
+                <option value="AY_2024_2025">2024-2025</option>
+              </select>
+              <select id="exam-10th-sec" onchange="loadExam10thAlumniOptions()" style="flex: 1; padding: 8px;">
+                <option value="A">10-A</option>
+                <option value="A1">10-A1</option>
+                <option value="B">10-B</option>
+                <option value="C">10-C</option>
+                <option value="D">10-D</option>
+                <option value="E">10-E</option>
+                <option value="F">10-F</option>
+              </select>
+            </div>
+            <select id="exam-10th-student-pick" onchange="pickExam10thAlumniStudent()" style="width: 100%; padding: 8px;">
+              <option value="">-- Select Student from 10th Alumni --</option>
+            </select>
+            <div style="font-size: 11px; color: #1d4ed8; font-weight: 600; margin-top: 5px;">
+              ℹ️ Student will be removed from 10th Alumni Directory and added to 11th Standard.
+            </div>
+          </div>
+        </div>
+
         <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px;">
           <button class="btn-secondary" onclick="closeAddStudentModal()" style="margin: 0; padding: 9px 16px;">Cancel</button>
           <button class="btn-primary" onclick="handleAddStudentSubmit()" style="margin: 0; padding: 9px 18px;">Confirm Enrolment</button>
@@ -1114,6 +1155,8 @@
     }
 
     // Modal Add Student Logic for Class Teacher / Admin
+    let cachedExam10thAlumni = [];
+
     function openAddStudentModal() {
       const selectedClass = classSelect.value;
       const selectedSection = sectionSelect.value;
@@ -1123,8 +1166,46 @@
       }
       document.getElementById("modal-class-sec-label").textContent = `${selectedClass}th Standard - Section ${selectedSection}`;
       document.getElementById("new-student-name").value = "";
+      const panel = document.getElementById("exam-11th-alumni-panel");
+      if (panel) panel.style.display = (parseInt(selectedClass, 10) === 11) ? "block" : "none";
+      const noRadio = document.querySelector('input[name="exam-from-djhss"][value="no"]');
+      if (noRadio) noRadio.checked = true;
+      toggleExam10thAlumniFields();
       document.getElementById("addStudentModal").style.display = "flex";
       setTimeout(() => document.getElementById("new-student-name").focus(), 150);
+    }
+
+    function toggleExam10thAlumniFields() {
+      const isYes = document.querySelector('input[name="exam-from-djhss"]:checked')?.value === 'yes';
+      const fields = document.getElementById("exam-10th-alumni-fields");
+      if (fields) fields.style.display = isYes ? "block" : "none";
+      if (isYes) loadExam10thAlumniOptions();
+    }
+
+    function loadExam10thAlumniOptions() {
+      const yearKey = document.getElementById("exam-10th-year")?.value || "AY_2025_2026";
+      const sec = document.getElementById("exam-10th-sec")?.value || "A";
+      const pick = document.getElementById("exam-10th-student-pick");
+      if (!pick) return;
+      pick.innerHTML = '<option value="">Loading 10th alumni...</option>';
+      DJHSS.get10thAlumniForSection(yearKey, sec).then(list => {
+        cachedExam10thAlumni = list || [];
+        if (cachedExam10thAlumni.length === 0) {
+          pick.innerHTML = '<option value="">No 10th alumni in this batch & section</option>';
+          return;
+        }
+        pick.innerHTML = '<option value="">-- Select Student from 10th Alumni --</option>';
+        cachedExam10thAlumni.forEach((a, i) => {
+          pick.innerHTML += `<option value="${i}">${a.name}</option>`;
+        });
+      });
+    }
+
+    function pickExam10thAlumniStudent() {
+      const idx = document.getElementById("exam-10th-student-pick")?.value;
+      if (idx === '' || idx === undefined) return;
+      const a = cachedExam10thAlumni[parseInt(idx, 10)];
+      if (a) document.getElementById("new-student-name").value = a.name || '';
     }
 
     function closeAddStudentModal() {
@@ -1142,12 +1223,29 @@
         return;
       }
 
-      DJHSS.addStudentToClass(currentAcademicYearId, selectedClass, selectedSection, studentName)
+      const options = {};
+      if (selectedClass === 11 && document.querySelector('input[name="exam-from-djhss"]:checked')?.value === 'yes') {
+        const pickIdx = document.getElementById("exam-10th-student-pick")?.value;
+        const yearKey = document.getElementById("exam-10th-year")?.value || "AY_2025_2026";
+        const lastSection = document.getElementById("exam-10th-sec")?.value || "";
+        const selected = (pickIdx !== '' && pickIdx !== undefined) ? cachedExam10thAlumni[parseInt(pickIdx, 10)] : null;
+        options.from10thAlumni = {
+          yearKey,
+          lastSection,
+          archiveIndex: selected ? selected.archiveIndex : undefined,
+          studentId: selected ? selected.studentId : '',
+          phone: selected ? (selected.phone || '') : '',
+          name: selected ? selected.name : studentName
+        };
+      }
+
+      DJHSS.addStudentToClass(currentAcademicYearId, selectedClass, selectedSection, studentName, options)
         .then(res => {
           closeAddStudentModal();
-          const info = res.appendedToEnd
-            ? `✅ "${studentName}" added to the end of the class (marks already exist for previous exams).`
-            : `✅ "${studentName}" added and sorted alphabetically (initial roll before marks).`;
+          let info = res.appendedToEnd
+            ? `✅ "${studentName}" added to the end of the class.`
+            : `✅ "${studentName}" added and sorted alphabetically.`;
+          if (res.removedFromAlumni) info += ' Removed from 10th Alumni Directory!';
           showPopupMessage(info, true);
           renderStudentMarksTable();
         })

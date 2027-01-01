@@ -1702,34 +1702,82 @@
      * Add student to class with alphabetical arrangement before 1st exam,
      * or append to end if marks are already entered.
      */
-    addStudentToClass: function (academicYearId, classNum, section, studentName) {
+    addStudentToClass: function (academicYearId, classNum, section, studentName, options) {
       const self = this;
+      options = options || {};
       studentName = (studentName || '').trim().toUpperCase();
       if (!studentName) return Promise.reject(new Error('Student name cannot be empty.'));
       classNum = parseInt(classNum, 10);
 
+      const alumniRef = (classNum === 11 && options.from10thAlumni) ? options.from10thAlumni : null;
+
       return self.checkIfMarksExistForClass(academicYearId, classNum, section).then(marksExist => {
-        return self.getEnrolments(academicYearId, classNum, section).then(list => {
+        return self.getEnrolments(academicYearId, classNum, section).then(async list => {
           // Check for duplicate name
           const exists = list.some(s => (s.name || '').trim().toUpperCase() === studentName);
           if (exists) {
             throw new Error(`Student "${studentName}" already exists in Standard ${classNum} - '${section}'.`);
           }
 
+          let preservedId = (alumniRef && alumniRef.studentId) ? alumniRef.studentId : ('STU_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
+          let preservedPhone = (alumniRef && alumniRef.phone) ? String(alumniRef.phone).replace(/\D/g, '') : '';
+          let removedAlumniMeta = null;
+          const updates = {};
+
+          // If returning 10th Alumni admitted into 11th Standard, remove from Alumni Directory first!
+          if (alumniRef && alumniRef.yearKey) {
+            const norm = s => String(s || '').trim().toUpperCase();
+            const archSnap = await self.db.ref(`alumni_archive/${alumniRef.yearKey}`).once('value');
+            const archRaw = archSnap.val();
+            const archList = Array.isArray(archRaw) ? archRaw.slice() : Object.values(archRaw || {});
+            const targetIdx = archList.findIndex((a, i) => {
+              if (!a) return false;
+              if (String(a.lastClass) !== '10') return false;
+              if (alumniRef.studentId && a.studentId === alumniRef.studentId) return true;
+              if (norm(a.name) === studentName && (!alumniRef.lastSection || String(a.lastSection) === String(alumniRef.lastSection))) {
+                return true;
+              }
+              return (typeof alumniRef.archiveIndex === 'number' && i === alumniRef.archiveIndex && norm(a.name) === studentName);
+            });
+
+            if (targetIdx !== -1) {
+              const removed = archList.splice(targetIdx, 1)[0];
+              if (removed.studentId) preservedId = removed.studentId;
+              if (!preservedPhone && (removed.phone || removed.parentPhone)) {
+                preservedPhone = String(removed.phone || removed.parentPhone).replace(/\D/g, '');
+              }
+              removedAlumniMeta = {
+                yearKey: alumniRef.yearKey,
+                lastClass: 10,
+                lastSection: removed.lastSection || alumniRef.lastSection || ''
+              };
+              updates[`alumni_archive/${alumniRef.yearKey}`] = archList;
+              // Mirror settings/alumni if key exists
+              const settingsSnap = await self.db.ref('settings/alumni').once('value').catch(() => ({ val: () => null }));
+              const settingsAlum = settingsSnap.val() || {};
+              const altKey = alumniRef.yearKey.replace(/^AY_/, '').replace(/_/g, '-');
+              if (settingsAlum[alumniRef.yearKey]) {
+                updates[`settings/alumni/${alumniRef.yearKey}`] = archList;
+              } else if (settingsAlum[altKey]) {
+                updates[`settings/alumni/${altKey}`] = archList;
+              }
+            }
+          }
+
           const newStudentObj = {
-            studentId: 'STU_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+            studentId: preservedId,
             name: studentName,
             status: 'active'
           };
+          if (preservedPhone) newStudentObj.parentPhone = preservedPhone;
+          if (removedAlumniMeta) newStudentObj.from10thAlumni = removedAlumniMeta;
 
           if (!marksExist) {
-            // No marks recorded yet for this class!
-            // Sort student roster alphabetically (A to Z)
+            // No marks recorded yet for this class! Sort alphabetically (A to Z)
             list.push(newStudentObj);
             list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
           } else {
-            // Marks ALREADY exist! (e.g. Quarterly marks entered)
-            // DO NOT sort alphabetically! Append to VERY END (last) so marks indices never shift
+            // Marks ALREADY exist! Append to end so indices never shift
             list.push(newStudentObj);
           }
 
@@ -1739,28 +1787,30 @@
           });
 
           // Save student to Master
-          self.db.ref(`students_master/${newStudentObj.studentId}`).set({
+          updates[`students_master/${newStudentObj.studentId}`] = {
             studentId: newStudentObj.studentId,
             name: newStudentObj.name,
             updatedAt: new Date().toISOString()
-          });
-
-          // Mirror names array for backward compatibility
-          const namesArray = list.map(s => s.name);
-          const updates = {
-            [`enrolments/${academicYearId}/${classNum}/${section}`]: list,
-            [`settings/students/${classNum}/${section}`]: namesArray
           };
+          updates[`enrolments/${academicYearId}/${classNum}/${section}`] = list;
+          updates[`settings/students/${classNum}/${section}`] = list.map(s => s.name);
 
           return self.db.ref().update(updates).then(() => {
-            self.logAudit('ADD_STUDENT_TO_CLASS', 'enrolments', newStudentObj.studentId, {
+            self.logAudit(removedAlumniMeta ? 'READMIT_10TH_ALUMNI' : 'ADD_STUDENT_TO_CLASS', 'enrolments', newStudentObj.studentId, {
               academicYear: academicYearId,
               class: classNum,
               section: section,
               name: studentName,
+              removedFromAlumni: removedAlumniMeta || false,
               position: marksExist ? 'LAST_APPENDED' : 'ALPHABETICALLY_SORTED'
             });
-            return { student: newStudentObj, list: list, marksExist: marksExist };
+            return {
+              student: newStudentObj,
+              list: list,
+              marksExist: marksExist,
+              appendedToEnd: marksExist,
+              removedFromAlumni: Boolean(removedAlumniMeta)
+            };
           });
         });
       });
@@ -1959,72 +2009,144 @@
     /**
      * Execute promotion operation into destination year (Idempotent)
      */
+    /**
+     * Fetch 10th Standard Alumni matching a specific batch year and section (for 11th readmission)
+     */
+    get10thAlumniForSection: function (yearKey, section) {
+      const self = this;
+      return self.getAlumniArchive(yearKey).then(list => {
+        return (list || [])
+          .filter(a => String(a.lastClass) === '10' && (!section || String(a.lastSection).toUpperCase() === String(section).toUpperCase()))
+          .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+      });
+    },
+
+    /**
+     * Execute promotion operation into destination year (Idempotent, exact alumni deduplication)
+     */
     executePromotion: function (sourceYearId, destYearId, promotionsList, alumniList, sourceYearLabel) {
       const self = this;
-      return new Promise((resolve, reject) => {
-        const destEnrolments = {};
-        for (let c = 6; c <= 12; c++) {
-          destEnrolments[c] = {};
-        }
+      return Promise.all([
+        self.db.ref(`enrolments/${sourceYearId}`).once('value').catch(() => ({ val: () => ({}) })),
+        self.db.ref('alumni_archive').once('value').catch(() => ({ val: () => ({}) }))
+      ]).then(([srcEnrolSnap, existingArchSnap]) => {
+        const srcEnrols = srcEnrolSnap.val() || {};
+        const existingArch = existingArchSnap.val() || {};
+        const norm = s => String(s || '').trim().toUpperCase();
 
-        // Group promoted students into destination year structure
+        // Lookup student metadata (parentPhone, from10thAlumni) from sourceYear enrolments
+        const srcMetaById = {};
+        Object.keys(srcEnrols).forEach(c => {
+          const cObj = srcEnrols[c] || {};
+          Object.keys(cObj).forEach(sec => {
+            const list = Array.isArray(cObj[sec]) ? cObj[sec] : Object.values(cObj[sec] || {});
+            list.forEach(s => {
+              if (s && s.studentId) srcMetaById[s.studentId] = s;
+            });
+          });
+        });
+
+        const destEnrolments = {};
+        for (let c = 6; c <= 12; c++) destEnrolments[c] = {};
+
+        // Group promoted students into destination year structure (preserving phone & from10thAlumni)
         promotionsList.forEach(item => {
           const targetClass = item.isRetained ? item.currentClass : item.nextClass;
           const targetSec = item.proposedSection || item.currentSection;
+          if (!destEnrolments[targetClass][targetSec]) destEnrolments[targetClass][targetSec] = [];
 
-          if (!destEnrolments[targetClass][targetSec]) {
-            destEnrolments[targetClass][targetSec] = [];
-          }
-
-          destEnrolments[targetClass][targetSec].push({
+          const prevMeta = (item.studentId && srcMetaById[item.studentId]) || {};
+          const stuEntry = {
             studentId: item.studentId,
             name: item.name,
             status: 'active',
             promotedFrom: `${item.currentClass}-${item.currentSection}`
-          });
+          };
+          if (prevMeta.parentPhone) stuEntry.parentPhone = prevMeta.parentPhone;
+          if (prevMeta.from10thAlumni) stuEntry.from10thAlumni = prevMeta.from10thAlumni;
+          destEnrolments[targetClass][targetSec].push(stuEntry);
         });
 
-        // Alphabetically arrange students in destination classes initially before assigning roll numbers
+        // Alphabetically sort and assign roll numbers
         for (let c = 6; c <= 12; c++) {
           Object.keys(destEnrolments[c]).forEach(sec => {
             destEnrolments[c][sec].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-            destEnrolments[c][sec].forEach((s, idx) => {
-              s.rollNo = idx + 1;
-            });
+            destEnrolments[c][sec].forEach((s, idx) => { s.rollNo = idx + 1; });
           });
         }
 
-        // Archive 10th and 12th cohorts to Alumni records
-        const alumniYearKey = (sourceYearLabel || sourceYearId || '2024-2025').replace(/[^a-zA-Z0-9]/g, '_');
+        // Deduplicate & upgrade any earlier 10th alumni records for graduating 12th students (EXACT alumni count!)
+        const alumniYearKey = (sourceYearLabel || sourceYearId || '2025-2026').replace(/[^a-zA-Z0-9]/g, '_');
         const alumniUpdates = {};
-        if (alumniList && alumniList.length > 0) {
-          alumniUpdates[`settings/alumni/${sourceYearLabel || sourceYearId}`] = alumniList;
-          alumniUpdates[`alumni_archive/${alumniYearKey}`] = alumniList;
+        const modifiedPriorYears = {};
+
+        const finalAlumniList = (alumniList || []).map(a => {
+          const meta = (a.studentId && srcMetaById[a.studentId]) || {};
+          const enriched = { ...a };
+          if (!enriched.phone && meta.parentPhone) enriched.phone = meta.parentPhone;
+          if (String(enriched.lastClass) === '12') {
+            const stuId = enriched.studentId || '';
+            const from10 = meta.from10thAlumni || enriched.from10thAlumni || null;
+            Object.keys(existingArch).forEach(yKey => {
+              if (yKey === alumniYearKey) return;
+              const arr = modifiedPriorYears[yKey] || (Array.isArray(existingArch[yKey]) ? existingArch[yKey].slice() : Object.values(existingArch[yKey] || {}));
+              const filtered = arr.filter(old => {
+                if (!old || String(old.lastClass) !== '10') return true;
+                if (stuId && old.studentId && old.studentId === stuId) return false;
+                if (from10 && yKey === from10.yearKey && norm(old.name) === norm(enriched.name) && String(old.lastSection) === String(from10.lastSection)) {
+                  if (!enriched.phone && old.phone) enriched.phone = old.phone;
+                  return false;
+                }
+                return true;
+              });
+              if (filtered.length !== arr.length) {
+                modifiedPriorYears[yKey] = filtered;
+              }
+            });
+          }
+          return enriched;
+        });
+
+        // Apply cleaned prior-year alumni arrays
+        Object.keys(modifiedPriorYears).forEach(yKey => {
+          alumniUpdates[`alumni_archive/${yKey}`] = modifiedPriorYears[yKey];
+        });
+
+        // Deduplicate within the new year batch itself by (studentId || lastClass+lastSection+name)
+        const seenBatch = new Set();
+        const dedupedBatch = finalAlumniList.filter(a => {
+          const key = a.studentId ? ('ID:' + a.studentId) : (String(a.lastClass) + '|' + String(a.lastSection) + '|' + norm(a.name));
+          if (seenBatch.has(key)) return false;
+          seenBatch.add(key);
+          return true;
+        });
+
+        if (dedupedBatch.length > 0) {
+          alumniUpdates[`settings/alumni/${sourceYearLabel || sourceYearId}`] = dedupedBatch;
+          alumniUpdates[`alumni_archive/${alumniYearKey}`] = dedupedBatch;
         }
 
-        // Apply all enrolment updates to destination year
         const updates = {
           ...alumniUpdates,
           [`enrolments/${destYearId}`]: destEnrolments
         };
 
-        // Mirror destination year names to settings/students if destYearId is the active year
         for (let c = 6; c <= 12; c++) {
           Object.keys(destEnrolments[c]).forEach(sec => {
-            const names = destEnrolments[c][sec].map(s => s.name);
-            updates[`settings/students/${c}/${sec}`] = names;
+            updates[`settings/students/${c}/${sec}`] = destEnrolments[c][sec].map(s => s.name);
           });
         }
 
-        self.db.ref().update(updates).then(() => {
+        return self.db.ref().update(updates).then(() => {
           self.logAudit('EXECUTE_PROMOTION', 'enrolments', `${sourceYearId}_to_${destYearId}`, {
             promotedCount: promotionsList.length,
-            alumniCount: (alumniList || []).length,
+            alumniCount: dedupedBatch.length,
+            dedupedPriorYears: Object.keys(modifiedPriorYears).length,
             sourceYear: sourceYearId,
             destinationYear: destYearId
           });
-          resolve({ success: true, count: promotionsList.length, alumniCount: (alumniList || []).length });
-        }).catch(reject);
+          return { success: true, count: promotionsList.length, alumniCount: dedupedBatch.length };
+        });
       });
     },
 

@@ -19,7 +19,7 @@
   <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
   <script src="teachersname.js"></script>
   <script src="studentsname.js"></script>
-  <script src="core-db.js?v=20270101"></script>
+  <script src="core-db.js?v=20270101a"></script>
   
 
   <style>
@@ -1067,7 +1067,7 @@
         <div style="display: flex; gap: 12px;">
           <div class="form-group" style="flex: 1;">
             <label for="adm-class">Standard *</label>
-            <select id="adm-class" style="width: 100%;">
+            <select id="adm-class" onchange="onAdminAdmissionClassChange()" style="width: 100%;">
               <option value="6">6th Standard</option>
               <option value="7">7th Standard</option>
               <option value="8">8th Standard</option>
@@ -1088,6 +1088,56 @@
               <option value="E">Section E</option>
               <option value="F">Section F</option>
             </select>
+          </div>
+        </div>
+
+        <!-- 11th Standard Returning 10th Alumni Prompt -->
+        <div id="adm-11th-alumni-panel" style="display: none; background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 12px; padding: 12px 14px;">
+          <div style="font-size: 12.5px; font-weight: 800; color: #1e3a8a; margin-bottom: 8px;">
+            🎓 Did this student study 10th Standard in our school (DJHSS)?
+          </div>
+          <div style="display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; font-weight: 600; color: #1e293b;">
+            <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="radio" name="adm-from-djhss" value="no" checked onchange="toggleAdmin10thAlumniFields()" style="width:16px; height:16px;">
+              <span>No (New student)</span>
+            </label>
+            <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;">
+              <input type="radio" name="adm-from-djhss" value="yes" onchange="toggleAdmin10thAlumniFields()" style="width:16px; height:16px;">
+              <span>Yes (10th Alumni — remove from Alumni)</span>
+            </label>
+          </div>
+
+          <div id="adm-10th-alumni-fields" style="display: none; margin-top: 12px;">
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+              <div class="form-group" style="flex: 1; min-width: 120px;">
+                <label for="adm-10th-year">10th Batch Year</label>
+                <select id="adm-10th-year" onchange="loadAdmin10thAlumniOptions()" style="width: 100%;">
+                  <option value="AY_2025_2026">2025-2026</option>
+                  <option value="AY_2024_2025">2024-2025</option>
+                </select>
+              </div>
+              <div class="form-group" style="flex: 1; min-width: 120px;">
+                <label for="adm-10th-sec">10th Std Section</label>
+                <select id="adm-10th-sec" onchange="loadAdmin10thAlumniOptions()" style="width: 100%;">
+                  <option value="A">Section A</option>
+                  <option value="A1">Section A1</option>
+                  <option value="B">Section B</option>
+                  <option value="C">Section C</option>
+                  <option value="D">Section D</option>
+                  <option value="E">Section E</option>
+                  <option value="F">Section F</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="adm-10th-student-pick">Select 10th Alumni Student *</label>
+              <select id="adm-10th-student-pick" onchange="pickAdmin10thAlumniStudent()" style="width: 100%;">
+                <option value="">-- Select Student from 10th Alumni --</option>
+              </select>
+            </div>
+            <div style="font-size: 11px; color: #1d4ed8; font-weight: 600; margin-top: 6px;">
+              ℹ️ Enrolling this student will remove them from the 10th Alumni Directory so they are counted once when they graduate 12th Standard.
+            </div>
           </div>
         </div>
       </div>
@@ -1843,30 +1893,107 @@
       }).catch(err => alert(err.message));
     }
 
+    let cachedAdm10thAlumni = [];
+
     function openAddStudentModal() {
       document.getElementById('studentModal').style.display = 'flex';
+      const filterCls = document.getElementById('stu-filter-class')?.value;
+      if (filterCls) document.getElementById('adm-class').value = filterCls;
+      const filterSec = document.getElementById('stu-filter-sec')?.value;
+      if (filterSec) document.getElementById('adm-sec').value = filterSec;
+      const noRadio = document.querySelector('input[name="adm-from-djhss"][value="no"]');
+      if (noRadio) noRadio.checked = true;
+      toggleAdmin10thAlumniFields();
+      onAdminAdmissionClassChange();
     }
 
     function closeAddStudentModal() {
       document.getElementById('studentModal').style.display = 'none';
     }
 
+    function onAdminAdmissionClassChange() {
+      const cls = parseInt(document.getElementById('adm-class').value, 10);
+      const panel = document.getElementById('adm-11th-alumni-panel');
+      if (!panel) return;
+      panel.style.display = (cls === 11) ? 'block' : 'none';
+      if (cls !== 11) {
+        const noRadio = document.querySelector('input[name="adm-from-djhss"][value="no"]');
+        if (noRadio) noRadio.checked = true;
+        toggleAdmin10thAlumniFields();
+      }
+    }
+
+    function toggleAdmin10thAlumniFields() {
+      const isYes = document.querySelector('input[name="adm-from-djhss"]:checked')?.value === 'yes';
+      const fields = document.getElementById('adm-10th-alumni-fields');
+      if (fields) fields.style.display = isYes ? 'block' : 'none';
+      if (isYes) loadAdmin10thAlumniOptions();
+    }
+
+    function loadAdmin10thAlumniOptions() {
+      const yearKey = document.getElementById('adm-10th-year')?.value || 'AY_2025_2026';
+      const sec = document.getElementById('adm-10th-sec')?.value || 'A';
+      const pick = document.getElementById('adm-10th-student-pick');
+      if (!pick) return;
+      pick.innerHTML = '<option value="">Loading 10th alumni...</option>';
+      DJHSS.get10thAlumniForSection(yearKey, sec).then(list => {
+        cachedAdm10thAlumni = list || [];
+        if (cachedAdm10thAlumni.length === 0) {
+          pick.innerHTML = '<option value="">No 10th alumni found in this batch & section</option>';
+          return;
+        }
+        pick.innerHTML = '<option value="">-- Select Student from 10th Alumni --</option>';
+        cachedAdm10thAlumni.forEach((a, i) => {
+          pick.innerHTML += `<option value="${i}">${a.name}${a.phone ? ' (' + a.phone + ')' : ''}</option>`;
+        });
+      });
+    }
+
+    function pickAdmin10thAlumniStudent() {
+      const idx = document.getElementById('adm-10th-student-pick')?.value;
+      if (idx === '' || idx === null || idx === undefined) return;
+      const a = cachedAdm10thAlumni[parseInt(idx, 10)];
+      if (a) {
+        document.getElementById('adm-student-name').value = a.name || '';
+      }
+    }
+
     function handleSaveNewStudent() {
-      const ayId = document.getElementById('stu-filter-ay').value || 'AY_2025_2026';
+      const ayId = document.getElementById('stu-filter-ay').value || 'AY_2026_2027';
       const name = document.getElementById('adm-student-name').value.trim().toUpperCase();
       const cls = parseInt(document.getElementById('adm-class').value, 10);
       const sec = document.getElementById('adm-sec').value;
 
       if (!name) return alert('Student Name is required.');
 
-      DJHSS.addStudentToClass(ayId, cls, sec, name).then(res => {
-        const info = res.appendedToEnd 
-          ? `Student "${name}" added to the end of the class (marks already exist for previous exams).`
-          : `Student "${name}" added and sorted alphabetically (no marks entered yet).`;
+      const options = {};
+      if (cls === 11 && document.querySelector('input[name="adm-from-djhss"]:checked')?.value === 'yes') {
+        const pickIdx = document.getElementById('adm-10th-student-pick')?.value;
+        const yearKey = document.getElementById('adm-10th-year')?.value || 'AY_2025_2026';
+        const lastSection = document.getElementById('adm-10th-sec')?.value || '';
+        const selected = (pickIdx !== '' && pickIdx !== undefined) ? cachedAdm10thAlumni[parseInt(pickIdx, 10)] : null;
+        options.from10thAlumni = {
+          yearKey,
+          lastSection,
+          archiveIndex: selected ? selected.archiveIndex : undefined,
+          studentId: selected ? selected.studentId : '',
+          phone: selected ? (selected.phone || '') : '',
+          name: selected ? selected.name : name
+        };
+      }
+
+      DJHSS.addStudentToClass(ayId, cls, sec, name, options).then(res => {
+        let info = res.appendedToEnd
+          ? `Student "${name}" added to the end of the class.`
+          : `Student "${name}" added and sorted alphabetically.`;
+        if (res.removedFromAlumni) {
+          info += ' Removed from 10th Alumni Directory (exact count preserved)!';
+        }
         showToast(info);
         closeAddStudentModal();
         document.getElementById('adm-student-name').value = '';
         loadStudentEnrolments();
+        if (res.removedFromAlumni) loadAlumniDirectory();
       }).catch(err => {
         alert('Failed to enrol student: ' + err.message);
       });
